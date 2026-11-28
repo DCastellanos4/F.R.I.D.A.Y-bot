@@ -204,8 +204,8 @@ export async function clasificarIntencionConModelo(mensaje, deps = {}) {
     'Clasifica la intencion del mensaje de David usando 1 o hasta 2 etiquetas de esta lista:',
     ETIQUETAS.join(', ') + '.',
     'Guia rapida: calendario = Google Calendar, eventos, citas, agenda, conectar/vincular google; correo = Gmail, emails, bandeja, borradores; recordatorio = alarmas/avisos simples (NO eventos de calendario); conversacion = charla sin accion.',
-    'Responde SOLO con JSON valido: {"intencion": "<etiqueta>", "intenciones": ["<etiqueta>"], "confianza": <0..1>}.',
-    'Sin emojis, sin markdown, sin explicaciones.'
+    'Responde SOLO con JSON valido empezando directamente por { sin razonar ni explicar: {"intencion": "<etiqueta>", "intenciones": ["<etiqueta>"], "confianza": <0..1>}.',
+    'Sin emojis, sin markdown, sin texto previo.'
   ].join(' ');
 
   try {
@@ -214,7 +214,7 @@ export async function clasificarIntencionConModelo(mensaje, deps = {}) {
         { role: 'system', content: promptSistema },
         { role: 'user', content: mensaje }
       ],
-      options: { temperature: 0, num_predict: 128, max_tokens: 128, num_ctx: 8192 }
+      options: { temperature: 0, num_predict: 512, max_tokens: 512, num_ctx: 8192 }
     });
 
     const textoClasificacion = res?.message?.content || res?.message?.reasoning || res?.raw?.choices?.[0]?.message?.reasoning || '';
