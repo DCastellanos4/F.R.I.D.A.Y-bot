@@ -135,9 +135,18 @@ export async function obtenerAccessTokenValido(deps = {}) {
  * Consulta eventos programados en un rango de fechas.
  */
 export async function consultarEventos({ desde, hasta } = {}, deps = {}) {
-  const fDesde = desde ? new Date(desde).toISOString() : new Date().toISOString();
-  const dHasta = hasta ? new Date(hasta) : new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-  const fHasta = dHasta.toISOString();
+  const normalizarDesde = (v) => {
+    if (!v) return new Date().toISOString();
+    const s = String(v).trim();
+    return /^\d{4}-\d{2}-\d{2}$/.test(s) ? `${s}T00:00:00.000Z` : new Date(s).toISOString();
+  };
+  const normalizarHasta = (v) => {
+    if (!v) return new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+    const s = String(v).trim();
+    return /^\d{4}-\d{2}-\d{2}$/.test(s) ? `${s}T23:59:59.999Z` : new Date(s).toISOString();
+  };
+  const fDesde = normalizarDesde(desde);
+  const fHasta = normalizarHasta(hasta);
 
   const apiKey = getGoogleApiKey(deps);
   const token = await obtenerAccessTokenValido(deps);
@@ -368,6 +377,44 @@ export async function cancelarEvento({ id, criterio, titulo } = {}, deps = {}) {
   const calId = encodeURIComponent(getCalendarId(deps));
   const apiKey = getGoogleApiKey(deps);
   const token = await obtenerAccessTokenValido(deps);
+
+  // Soporte para cancelar por dia ("hoy", "todos los eventos de hoy", o YYYY-MM-DD)
+  const esHoy = /\b(hoy|todos\s+los\s+eventos(\s+de\s+hoy)?|eventos\s+de\s+hoy)\b/i.test(c);
+  const matchFecha = c.match(/^\d{4}-\d{2}-\d{2}$/);
+  const fechaObjetivo = esHoy
+    ? (deps.ahora ? new Date(deps.ahora) : new Date()).toISOString().slice(0, 10)
+    : (matchFecha ? matchFecha[0] : null);
+
+  if (fechaObjetivo) {
+    let borradosGoogle = 0;
+    if (token || apiKey) {
+      const resDia = await consultarEventos({ desde: fechaObjetivo, hasta: fechaObjetivo }, deps);
+      if (resDia.ok && Array.isArray(resDia.eventos)) {
+        const fetchFn = deps.fetchFn || fetchSeguro;
+        for (const ev of resDia.eventos) {
+          if (ev.id && !String(ev.id).startsWith('cal-')) {
+            try {
+              const url = `https://www.googleapis.com/calendar/v3/calendars/${calId}/events/${encodeURIComponent(ev.id)}${!token && apiKey ? `?key=${encodeURIComponent(apiKey)}` : ''}`;
+              const r = await fetchFn(url, {
+                method: 'DELETE',
+                headers: token ? { authorization: `Bearer ${token}` } : {}
+              });
+              if (r.ok || r.status === 204 || r.status === 410) borradosGoogle++;
+            } catch {}
+          }
+        }
+      }
+    }
+    const listaDia = leerEventosLocales(deps);
+    const restantes = listaDia.filter((e) => !String(e.inicio || '').startsWith(fechaObjetivo));
+    const borradosLocal = listaDia.length - restantes.length;
+    if (borradosLocal > 0) escribirEventosLocales(restantes, deps);
+    const total = Math.max(borradosGoogle, borradosLocal);
+    if (total === 0) {
+      return { ok: false, error: `No habia eventos para cancelar en ${fechaObjetivo}.` };
+    }
+    return { ok: true, eliminados: total, cancelados: total, nota: `Cancelados ${total} evento(s) del ${fechaObjetivo}.`, fuente: borradosGoogle > 0 ? 'google' : 'local' };
+  }
 
   const lista = leerEventosLocales(deps);
   const inicial = lista.length;

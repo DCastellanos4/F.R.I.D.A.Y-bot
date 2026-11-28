@@ -156,6 +156,7 @@ import {
 import { registrarActividadRutina } from '../services/habitPatternPredictorService.js';
 import {
   despacharHerramienta,
+  depsCalendarioDe,
   depsTransporteDe,
   repoMemoriaDe,
   textoResultadoTransporte
@@ -414,7 +415,7 @@ export function analizarIntencion(mensaje) {
     skills: /(procedimiento|skill|rutina\s+guardada|pasos\s+guardados|diagn[oó]stico)/i,
 
     // Calendario y eventos
-    calendario: /((conecta(r)?|vincula(r)?|enlaza(r)?)\s+(mi\s+|el\s+|la\s+cuenta\s+de\s+)?(google(\s+(calendar|calendario))?|calendar|calendario)|consulta(r)?\s+(los\s+|mis\s+)?eventos?|crea(r)?\s+(un\s+)?evento|a[nñ]ad(ir|e)\s+(un\s+)?evento|modifica(r)?\s+(el\s+|un\s+)?evento|cancela(r)?\s+(el\s+|un\s+)?evento|elimina(r)?\s+(el\s+|un\s+)?evento|eventos?\s+(en\s+el\s+|del\s+)?(calendario|agenda)|agenda(r)?\s+(una?\s+)?(cita|reunion|evento)|(nuevo|nueva|crear|modificar|cancelar|borrar|consultar)\s+(evento|eventos|cita)\b)/i,
+    calendario: /((conecta(r)?|vincula(r)?|enlaza(r)?)\s+(mi\s+|el\s+|la\s+cuenta\s+de\s+)?(google(\s+(calendar|calendario))?|calendar|calendario)|consulta(r)?\s+(los\s+|mis\s+)?eventos?|crea(r)?\s+(un\s+)?evento|a[nñ]ad(ir|e)\s+(un\s+)?evento|modifica(r)?\s+(el\s+|un\s+)?evento|cancela(r)?\s+(?:todos\s+)?(?:los\s+|el\s+|un\s+|mis\s+)?eventos?|elimina(r)?\s+(?:todos\s+)?(?:los\s+|el\s+|un\s+|mis\s+)?eventos?|borra(r)?\s+(?:todos\s+)?(?:los\s+|el\s+|un\s+|mis\s+)?eventos?|eventos?\s+(en\s+el\s+|del\s+)?(calendario|agenda)|agenda(r)?\s+(una?\s+)?(cita|reunion|evento)|(nuevo|nueva|crear|modificar|cancelar|borrar|eliminar|consultar|ver|listar)\s+(?:todos\s+)?(?:los\s+)?(evento|eventos|cita|citas)\b)/i,
 
     // Correo electronico / Gmail
     correo: /\b((conecta(r)?|vincula(r)?|enlaza(r)?)\s+(mi\s+|el\s+)?gmail|gmail|correos?|emails?|bandeja\s+de\s+entrada|mensajes?\s+de\s+correo|borrador(es)?\s+de\s+correo)\b/i,
@@ -1518,13 +1519,18 @@ async function consultarJarvisInterna(mensajeUsuario, historial = [], opciones =
       hoyInicio.setHours(0, 0, 0, 0);
       const hoyFin = new Date();
       hoyFin.setHours(23, 59, 59, 999);
-      const resCal = await consultarEventos({ desde: hoyInicio.toISOString(), hasta: hoyFin.toISOString() });
+      const resCal = await consultarEventos(
+        { desde: hoyInicio.toISOString(), hasta: hoyFin.toISOString() },
+        depsCalendarioDe(opciones)
+      );
       let textoCal = '';
       if (!resCal.ok || !resCal.eventos || resCal.eventos.length === 0) {
         textoCal = 'David, para hoy no tienes eventos programados en el calendario.';
       } else {
         const lineas = resCal.eventos.map(e => {
-          const hora = e.inicio ? new Date(e.inicio).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) : 'Todo el dia';
+          const hora = e.inicio
+            ? new Date(e.inicio).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid' })
+            : 'Todo el dia';
           return `- ${hora}: ${e.titulo || e.summary || 'Evento'}${e.ubicacion ? ` (${e.ubicacion})` : ''}`;
         });
         textoCal = `David, tienes ${resCal.eventos.length} evento(s) para hoy:\n${lineas.join('\n')}`;
