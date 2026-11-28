@@ -137,9 +137,25 @@ test('4. Vision Multimodal: procesa buffers y gestiona falta de clave con aviso 
   assert.match(rExitosa.analisis, /Error de sintaxis/);
 });
 
-test('5. Sincronizacion de Calendario: crear, consultar y eliminar citas locales', async () => {
-  const tmpRuta = 'data/test_calendar_isolated.json';
-  const deps = { rutaArchivo: tmpRuta, apiKey: null };
+test('5. Sincronizacion de Calendario: crear, consultar y eliminar citas en Google Calendar', async () => {
+  const eventos = [];
+  const deps = {
+    accessToken: 'ya29.super',
+    fetchFn: async (url, opts = {}) => {
+      const m = opts.method || 'GET';
+      if (m === 'POST') {
+        const b = JSON.parse(opts.body);
+        const ev = { id: 'gcal-super-1', summary: b.summary, start: b.start, end: b.end };
+        eventos.push(ev);
+        return { ok: true, json: async () => ev };
+      }
+      if (m === 'DELETE') {
+        eventos.length = 0;
+        return { ok: true, status: 204, json: async () => ({}) };
+      }
+      return { ok: true, json: async () => ({ items: eventos }) };
+    }
+  };
 
   const rCrear = await crearEvento({
     titulo: 'Reunion de Arquitectura',
@@ -148,7 +164,8 @@ test('5. Sincronizacion de Calendario: crear, consultar y eliminar citas locales
   }, deps);
 
   assert.strictEqual(rCrear.ok, true);
-  assert.ok(rCrear.evento.id.startsWith('cal-'));
+  assert.strictEqual(rCrear.fuente, 'google');
+  assert.strictEqual(rCrear.evento.id, 'gcal-super-1');
 
   const rListar = await consultarEventos({ desde: '2026-11-01', hasta: '2026-11-20' }, deps);
   assert.strictEqual(rListar.ok, true);
@@ -158,7 +175,4 @@ test('5. Sincronizacion de Calendario: crear, consultar y eliminar citas locales
   const rBorrar = await eliminarEvento({ id: rCrear.evento.id }, deps);
   assert.strictEqual(rBorrar.ok, true);
   assert.strictEqual(rBorrar.eliminados, 1);
-
-  // Limpieza
-  try { import('node:fs').then(fs => fs.unlinkSync(tmpRuta)); } catch {}
 });

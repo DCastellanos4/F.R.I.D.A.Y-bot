@@ -88,27 +88,27 @@ test('consultar_eventos esta en tools.js, MAPA_INTENCION_HERRAMIENTAS, HERRAMIEN
   const nombres = analisis.herramientas.map((h) => h.function.name);
   assert.ok(nombres.includes('consultar_eventos'));
 
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'davis-cal-disp-'));
-  try {
-    const rutaArchivoCalendario = path.join(tmpDir, 'calendar.json');
-    fs.writeFileSync(rutaArchivoCalendario, JSON.stringify([
-      { id: 'ev1', titulo: 'Reunion de arquitectura', inicio: '2026-12-01T10:00:00.000Z', fin: '2026-12-01T11:00:00.000Z' }
-    ]), 'utf8');
+  const res = await despacharHerramienta('consultar_eventos', {
+    desde: '2026-12-01T00:00:00.000Z',
+    hasta: '2026-12-02T00:00:00.000Z'
+  }, {
+    googleCalendarToken: 'ya29.test',
+    fetchFnCalendar: async () => ({
+      ok: true,
+      json: async () => ({
+        items: [
+          {
+            id: 'ev1',
+            summary: 'Reunion de arquitectura',
+            start: { dateTime: '2026-12-01T10:00:00.000Z' },
+            end: { dateTime: '2026-12-01T11:00:00.000Z' }
+          }
+        ]
+      })
+    })
+  });
 
-    const res = await despacharHerramienta('consultar_eventos', {
-      desde: '2026-12-01T00:00:00.000Z',
-      hasta: '2026-12-02T00:00:00.000Z'
-    }, {
-      rutaArchivoCalendario,
-      googleCalendarToken: null,
-      googleCalendarApiKey: null,
-      fetchFnCalendar: async () => ({ ok: false, status: 503, json: async () => ({}) })
-    });
-
-    assert.match(res.texto, /Reunion de arquitectura/);
-  } finally {
-    fs.rmSync(tmpDir, { recursive: true, force: true });
-  }
+  assert.match(res.texto, /Reunion de arquitectura/);
 });
 
 test('descubrir_herramientas esta acotado a maximo 1 ronda por turno', async () => {

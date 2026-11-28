@@ -262,10 +262,8 @@ test('4. Fallback a GOOGLE_CALENDAR_ACCESS_TOKEN directo si no hay OAuth2 o fall
   assert.strictEqual(calls[2].headers.authorization, 'Bearer ya29.fallback-direct');
 });
 
-test('5. Fallback local a calendar_events.json solo cuando no hay credenciales OAuth2 ni token', async () => {
-  const rutaArchivo = path.join(tmpDir, 'local_only.json');
+test('5. Devuelve configRequired: true cuando no hay credenciales OAuth2 ni token (sin fallback local)', async () => {
   const deps = {
-    rutaArchivo,
     clientId: null,
     clientSecret: null,
     refreshToken: null,
@@ -274,31 +272,28 @@ test('5. Fallback local a calendar_events.json solo cuando no hay credenciales O
   };
 
   const rCrear = await crearEvento({
-    titulo: 'Evento Local Sin Red',
+    titulo: 'Evento Sin Google',
     inicio: '2026-12-20 12:00',
     fin: '2026-12-20 13:00'
   }, deps);
-  assert.strictEqual(rCrear.ok, true);
-  assert.strictEqual(rCrear.fuente, 'local');
-  assert.ok(rCrear.evento.id.startsWith('cal-'));
+  assert.strictEqual(rCrear.ok, false);
+  assert.strictEqual(rCrear.configRequired, true);
 
   const rCons = await consultarEventos({
     desde: '2026-12-01',
     hasta: '2026-12-31'
   }, deps);
-  assert.strictEqual(rCons.ok, true);
-  assert.strictEqual(rCons.fuente, 'local');
-  assert.strictEqual(rCons.eventos.length, 1);
+  assert.strictEqual(rCons.ok, false);
+  assert.strictEqual(rCons.configRequired, true);
 
   const rMod = await modificarEvento({
-    id: rCrear.evento.id,
-    titulo: 'Evento Local Editado'
+    id: 'ev-1',
+    titulo: 'Evento Editado'
   }, deps);
-  assert.strictEqual(rMod.ok, true);
-  assert.strictEqual(rMod.fuente, 'local');
+  assert.strictEqual(rMod.ok, false);
+  assert.strictEqual(rMod.configRequired, true);
 
-  const rCanc = await cancelarEvento({ id: rCrear.evento.id }, deps);
-  assert.strictEqual(rCanc.ok, true);
-  assert.strictEqual(rCanc.cancelados, 1);
-  assert.strictEqual(fs.existsSync(rutaArchivo), true);
+  const rCanc = await cancelarEvento({ id: 'ev-1' }, deps);
+  assert.strictEqual(rCanc.ok, false);
+  assert.strictEqual(rCanc.configRequired, true);
 });

@@ -183,7 +183,6 @@ test('Dispatcher usa refresh_token del tenant activo para Calendar y Gmail y con
       inicio: '2026-12-01 10:00'
     }, {
       tenantId: 'comercio-uno',
-      rutaArchivoCalendario: path.join(dir, 'cal.json'),
       oauthTokenStore: store,
       oauthEncryptionKey: KEY_TEST,
       fetchFnCalendar: async (url, init) => {

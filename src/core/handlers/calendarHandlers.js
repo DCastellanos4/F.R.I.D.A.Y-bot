@@ -25,6 +25,25 @@ export function depsCalendarioDe(opciones = {}) {
   };
 }
 
+function respuestaConectarSiFalta(res, opciones = {}) {
+  if (!res?.configRequired) return null;
+  const tenantId = opciones.tenantId || 'propietario';
+  const enlace = generarEnlaceGoogleOAuth({
+    tenantId,
+    servicio: 'calendar',
+    baseUrl: opciones.publicUrlOAuth
+  }, {
+    clientId: opciones.googleClientId,
+    stateSecret: opciones.oauthStateSecret || opciones.oauthEncryptionKey
+  });
+  if (!enlace.ok) return res.error;
+  const basePublica = (opciones.publicUrlOAuth || process.env.DAVIS_PUBLIC_URL || '').replace(/\/+$/, '');
+  const urlMostrar = basePublica
+    ? `${basePublica}/oauth/google/start?tenantId=${encodeURIComponent(tenantId)}&servicio=calendar`
+    : enlace.url;
+  return `${res.error} Conectalo en 1 clic aqui:\n${urlMostrar}\n[INSTRUCCION: Incluye literalmente esa URL completa en tu respuesta al usuario.]`;
+}
+
 export function crearManejadoresCalendario() {
   return {
     conectar_google: (args, opciones) => {
@@ -53,6 +72,8 @@ export function crearManejadoresCalendario() {
     },
     consultar_eventos: async (args, opciones) => {
       const res = await consultarEventos({ desde: args.desde, hasta: args.hasta }, depsCalendarioDe(opciones));
+      const msgConectar = respuestaConectarSiFalta(res, opciones);
+      if (msgConectar) return msgConectar;
       if (!res.ok) return res.error || 'No se pudieron consultar los eventos del calendario.';
       if (!Array.isArray(res.eventos) || res.eventos.length === 0) {
         return 'No hay eventos programados en ese rango de fechas.';
@@ -67,6 +88,8 @@ export function crearManejadoresCalendario() {
         fin: args.fin,
         descripcion: args.descripcion
       }, depsCalendarioDe(opciones));
+      const msgConectar = respuestaConectarSiFalta(res, opciones);
+      if (msgConectar) return msgConectar;
       return !res.ok ? res.error : `Evento registrado: "${res.evento.titulo}" el ${res.evento.inicio}${res.evento.fin ? ' hasta ' + res.evento.fin : ''}.`;
     },
     modificar_evento: async (args, opciones) => {
@@ -78,6 +101,8 @@ export function crearManejadoresCalendario() {
         fin: args.fin,
         descripcion: args.descripcion
       }, depsCalendarioDe(opciones));
+      const msgConectar = respuestaConectarSiFalta(res, opciones);
+      if (msgConectar) return msgConectar;
       return !res.ok ? res.error : `Evento modificado: "${res.evento.titulo}" (inicio: ${res.evento.inicio}).`;
     },
     cancelar_evento: async (args, opciones) => {
@@ -86,6 +111,8 @@ export function crearManejadoresCalendario() {
         criterio: args.criterio,
         titulo: args.titulo
       }, depsCalendarioDe(opciones));
+      const msgConectar = respuestaConectarSiFalta(res, opciones);
+      if (msgConectar) return msgConectar;
       return !res.ok ? res.error : `Evento cancelado (${res.cancelados} evento(s) eliminado(s)).`;
     }
   };

@@ -1523,6 +1523,10 @@ async function consultarJarvisInterna(mensajeUsuario, historial = [], opciones =
         { desde: hoyInicio.toISOString(), hasta: hoyFin.toISOString() },
         depsCalendarioDe(opciones)
       );
+      if (resCal.configRequired) {
+        // Si no tiene Google conectado, dejamos que el flujo principal responda o ofrezca conectar_google
+        throw new Error(resCal.error || 'Google Calendar no conectado');
+      }
       let textoCal = '';
       if (!resCal.ok || !resCal.eventos || resCal.eventos.length === 0) {
         textoCal = 'David, para hoy no tienes eventos programados en el calendario.';

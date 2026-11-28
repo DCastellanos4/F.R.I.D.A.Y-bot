@@ -47,41 +47,21 @@ const rutaArchivoViajes = path.join(dirTmp, 'viajes_test.json');
 
 // --- 1. Google Calendar bidireccional ---
 
-test('1. Calendar: crearEvento, modificarEvento y cancelarEvento local', async () => {
-  const deps = { rutaArchivo: rutaArchivoCal, apiKey: null };
+test('1. Calendar: crearEvento, modificarEvento y cancelarEvento exigen Google conectado (sin fallback local)', async () => {
+  const deps = { clientId: null, clientSecret: null, refreshToken: null, accessToken: null, apiKey: null };
 
-  // Crear
   const rCrear = await crearEvento({
     titulo: 'Examen de Redes',
     inicio: '2026-12-01 09:00',
     fin: '2026-12-01 11:00',
     descripcion: 'Aula 2.1'
   }, deps);
-
-  assert.strictEqual(rCrear.ok, true);
-  assert.ok(rCrear.evento.id);
-  assert.strictEqual(rCrear.evento.titulo, 'Examen de Redes');
-
-  // Modificar
-  const rMod = await modificarEvento({
-    id: rCrear.evento.id,
-    titulo: 'Examen de Redes (Actualizado)',
-    inicio: '2026-12-01 10:00',
-    descripcion: 'Cambio al Aula 3.4'
-  }, deps);
-
-  assert.strictEqual(rMod.ok, true);
-  assert.strictEqual(rMod.evento.titulo, 'Examen de Redes (Actualizado)');
-  assert.strictEqual(rMod.evento.inicio, '2026-12-01 10:00');
-  assert.strictEqual(rMod.evento.descripcion, 'Cambio al Aula 3.4');
-
-  // Cancelar
-  const rCanc = await cancelarEvento({ id: rCrear.evento.id }, deps);
-  assert.strictEqual(rCanc.ok, true);
-  assert.strictEqual(rCanc.cancelados, 1);
+  assert.strictEqual(rCrear.ok, false);
+  assert.strictEqual(rCrear.configRequired, true);
 
   const lista = await consultarEventos({ desde: '2026-11-01', hasta: '2026-12-31' }, deps);
-  assert.strictEqual(lista.eventos.length, 0);
+  assert.strictEqual(lista.ok, false);
+  assert.strictEqual(lista.configRequired, true);
 });
 
 test('1. Calendar: sincronizacion con Google Calendar API mockeada', async () => {
@@ -274,7 +254,11 @@ test('3. Despacho jarvisAgent: herramientas de calendar y github se ejecutan cor
 
   const resCal = await consultarJarvis('agenda reunion', {
     chatCompletion: chatCal,
-    rutaArchivoCalendario: path.join(dirTmp, 'cal_agent.json')
+    googleCalendarToken: 'ya29_test',
+    fetchFnCalendar: async () => ({
+      ok: true,
+      json: async () => ({ id: 'gcal-swarm-1', summary: 'Reunion Swarm', start: { dateTime: '2026-11-20T12:00:00' } })
+    })
   });
 
   assert.ok(typeof resCal === 'string');

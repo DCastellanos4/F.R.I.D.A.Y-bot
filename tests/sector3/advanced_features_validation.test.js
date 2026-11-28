@@ -176,8 +176,31 @@ describe('2. Google Calendar bidireccional (crear, modificar, cancelar)', () => 
     rutaArchivoCal = path.join(dirTmpCal, 'cal_adv.json');
   });
 
-  it('crearEvento, modificarEvento y cancelarEvento gestionan el ciclo completo localmente', async () => {
-    const deps = { rutaArchivo: rutaArchivoCal, apiKey: null };
+  it('crearEvento, modificarEvento y cancelarEvento gestionan el ciclo completo en Google Calendar', async () => {
+    const eventosGoogle = [];
+    const mockFetch = async (url, opts = {}) => {
+      const m = opts.method || 'GET';
+      if (m === 'POST') {
+        const body = JSON.parse(opts.body);
+        const ev = { id: 'gcal_adv_1', summary: body.summary, start: body.start, end: body.end, description: body.description };
+        eventosGoogle.push(ev);
+        return { ok: true, json: async () => ev };
+      }
+      if (m === 'PATCH') {
+        const body = JSON.parse(opts.body);
+        const ev = eventosGoogle[0];
+        if (body.summary) ev.summary = body.summary;
+        if (body.start) ev.start = body.start;
+        if (body.description !== undefined) ev.description = body.description;
+        return { ok: true, json: async () => ev };
+      }
+      if (m === 'DELETE') {
+        eventosGoogle.length = 0;
+        return { ok: true, status: 204, json: async () => ({}) };
+      }
+      return { ok: true, json: async () => ({ items: eventosGoogle }) };
+    };
+    const deps = { accessToken: 'ya29.adv', fetchFn: mockFetch };
 
     // 1. Crear
     const resCrear = await crearEvento({
@@ -190,7 +213,7 @@ describe('2. Google Calendar bidireccional (crear, modificar, cancelar)', () => 
     assert.equal(resCrear.ok, true);
     assert.ok(resCrear.evento.id);
     assert.equal(resCrear.evento.titulo, 'Reunion Estrategica Q1');
-    assert.equal(resCrear.fuente, 'local');
+    assert.equal(resCrear.fuente, 'google');
 
     // 2. Modificar
     const resMod = await modificarEvento({
@@ -202,7 +225,7 @@ describe('2. Google Calendar bidireccional (crear, modificar, cancelar)', () => 
 
     assert.equal(resMod.ok, true);
     assert.equal(resMod.evento.titulo, 'Reunion Estrategica Q1 (Reprogramada)');
-    assert.equal(resMod.evento.inicio, '2026-12-05 15:00');
+    assert.match(resMod.evento.inicio, /2026-12-05T15:00:00/);
 
     // Consultar rango
     const resCons = await consultarEventos({ desde: '2026-12-01', hasta: '2026-12-31' }, deps);
@@ -291,7 +314,11 @@ describe('2. Google Calendar bidireccional (crear, modificar, cancelar)', () => 
 
     const salida = await consultarJarvis('agrega evento Demo Calendar', {
       chatCompletion: mockChat,
-      rutaArchivoCalendario: path.join(dirTmpCal, 'cal_bot.json')
+      googleCalendarToken: 'ya29.adv',
+      fetchFnCalendar: async () => ({
+        ok: true,
+        json: async () => ({ id: 'gcal_demo', summary: 'Demo Calendar', start: { dateTime: '2026-12-15T16:00:00' } })
+      })
     });
 
     assert.ok(typeof salida === 'string');
