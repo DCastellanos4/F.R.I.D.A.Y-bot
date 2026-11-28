@@ -2119,13 +2119,42 @@ export const herramientasJarvis = [
   {
     type: 'function',
     function: {
+      name: 'listar_calendarios',
+      description: 'Lista todos los calendarios disponibles en la cuenta de Google Calendar conectada.',
+      parameters: {
+        type: 'object',
+        properties: {}
+      }
+    }
+  },
+  {
+    type: 'function',
+    function: {
       name: 'consultar_eventos',
-      description: 'Consulta los eventos programados en la agenda de D.A.V.I.S. y en Google Calendar en un rango de fechas.',
+      description: 'Consulta los eventos programados en Google Calendar en un rango de fechas.',
       parameters: {
         type: 'object',
         properties: {
           desde: { type: 'string', description: 'Fecha y hora de inicio del rango en formato ISO o YYYY-MM-DD (opcional; por defecto ahora).' },
-          hasta: { type: 'string', description: 'Fecha y hora de fin del rango en formato ISO o YYYY-MM-DD (opcional; por defecto +7 dias).' }
+          hasta: { type: 'string', description: 'Fecha y hora de fin del rango en formato ISO o YYYY-MM-DD (opcional; por defecto +7 dias).' },
+          calendarId: { type: 'string', description: 'ID del calendario a consultar (opcional; por defecto primary).' }
+        }
+      }
+    }
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'buscar_huecos_libres',
+      description: 'Busca franjas horarias libres en Google Calendar para una fecha y duracion determinadas.',
+      parameters: {
+        type: 'object',
+        properties: {
+          fecha: { type: 'string', description: 'Fecha a consultar en formato YYYY-MM-DD (por defecto hoy).' },
+          duracionMinutos: { type: 'integer', description: 'Duracion minima del hueco en minutos (por defecto 60).' },
+          horaInicioLaboral: { type: 'integer', description: 'Hora de inicio de la jornada (0-23, por defecto 9).' },
+          horaFinLaboral: { type: 'integer', description: 'Hora de fin de la jornada (0-23, por defecto 20).' },
+          calendarId: { type: 'string', description: 'ID del calendario (opcional; por defecto primary).' }
         }
       }
     }
@@ -2134,14 +2163,22 @@ export const herramientasJarvis = [
     type: 'function',
     function: {
       name: 'crear_evento',
-      description: 'Crea un nuevo evento o cita en la agenda de D.A.V.I.S. y en Google Calendar.',
+      description: 'Crea un nuevo evento o cita en Google Calendar con deteccion de conflictos, soporte de dia completo, recurrencia RRULE, invitados y ubicacion.',
       parameters: {
         type: 'object',
         properties: {
           titulo: { type: 'string', description: 'Titulo o resumen del evento o cita.' },
-          inicio: { type: 'string', description: 'Fecha y hora de inicio en formato ISO o YYYY-MM-DD HH:mm.' },
+          inicio: { type: 'string', description: 'Fecha y hora de inicio en formato ISO, YYYY-MM-DD HH:mm o YYYY-MM-DD si es todoElDia.' },
           fin: { type: 'string', description: 'Fecha y hora de finalizacion (opcional).' },
-          descripcion: { type: 'string', description: 'Descripcion o detalles adicionales del evento (opcional).' }
+          descripcion: { type: 'string', description: 'Descripcion o detalles adicionales del evento (opcional).' },
+          todoElDia: { type: 'boolean', description: 'Si es true, crea un evento de dia completo (opcional).' },
+          recurrencia: { type: 'string', description: 'Frecuencia legible: diario, semanal, mensual, anual o laborables (opcional).' },
+          rrule: { type: 'string', description: 'Regla RRULE explicita ej. RRULE:FREQ=WEEKLY;BYDAY=MO,WE (opcional).' },
+          ubicacion: { type: 'string', description: 'Direccion o lugar del evento (opcional).' },
+          invitados: { type: 'string', description: 'Correos de invitados separados por coma (opcional).' },
+          recordatorioMinutos: { type: 'integer', description: 'Minutos de antelacion para el recordatorio en Google Calendar (por defecto 30; 0 para desactivar).' },
+          calendarId: { type: 'string', description: 'ID del calendario destino (opcional; por defecto primary).' },
+          ignorarConflictos: { type: 'boolean', description: 'Si es true, crea el evento aunque exista solape con otra cita (opcional).' }
         },
         required: ['titulo', 'inicio']
       }
@@ -2207,7 +2244,7 @@ export const herramientasJarvis = [
     type: 'function',
     function: {
       name: 'modificar_evento',
-      description: 'Modifica un evento o cita existente en la agenda y Google Calendar.',
+      description: 'Modifica un evento o cita existente en Google Calendar.',
       parameters: {
         type: 'object',
         properties: {
@@ -2215,7 +2252,14 @@ export const herramientasJarvis = [
           titulo: { type: 'string', description: 'Nuevo titulo para el evento (opcional).' },
           inicio: { type: 'string', description: 'Nueva fecha y hora de inicio (opcional).' },
           fin: { type: 'string', description: 'Nueva fecha y hora de fin (opcional).' },
-          descripcion: { type: 'string', description: 'Nueva descripcion (opcional).' }
+          descripcion: { type: 'string', description: 'Nueva descripcion (opcional).' },
+          todoElDia: { type: 'boolean', description: 'Convertir en evento de dia completo (opcional).' },
+          recurrencia: { type: 'string', description: 'Nueva recurrencia legible: diario, semanal, mensual, anual o laborables (opcional).' },
+          rrule: { type: 'string', description: 'Nueva regla RRULE (opcional).' },
+          ubicacion: { type: 'string', description: 'Nueva ubicacion (opcional).' },
+          invitados: { type: 'string', description: 'Nuevos correos de invitados separados por coma (opcional).' },
+          calendarId: { type: 'string', description: 'ID del calendario (opcional).' },
+          ignorarConflictos: { type: 'boolean', description: 'Ignorar solapes al reprogramar (opcional).' }
         },
         required: ['criterio']
       }
@@ -2225,11 +2269,12 @@ export const herramientasJarvis = [
     type: 'function',
     function: {
       name: 'cancelar_evento',
-      description: 'Cancela o elimina un evento o cita de la agenda y Google Calendar.',
+      description: 'Cancela o elimina un evento o cita de Google Calendar.',
       parameters: {
         type: 'object',
         properties: {
-          criterio: { type: 'string', description: 'ID o texto que identifique el evento a cancelar.' }
+          criterio: { type: 'string', description: 'ID, titulo o fecha ("hoy", "YYYY-MM-DD") del evento a cancelar.' },
+          calendarId: { type: 'string', description: 'ID del calendario (opcional).' }
         },
         required: ['criterio']
       }
@@ -2496,7 +2541,7 @@ export const MAPA_INTENCION_HERRAMIENTAS = {
   procesos: ['vigilar_proceso', 'listar_procesos_vigilados', 'dejar_vigilar_proceso', 'configurar_vigilante_procesos'],
   finanzas: ['registrar_gasto', 'listar_gastos', 'resumen_gastos_mes', 'registrar_suscripcion', 'listar_suscripciones', 'configurar_presupuesto', 'estado_presupuestos', 'configurar_avisos_suscripciones'],
   skills: ['proponer_skill', 'listar_skills', 'ejecutar_skill'],
-  calendario: ['conectar_google', 'consultar_eventos', 'crear_evento', 'modificar_evento', 'cancelar_evento'],
+  calendario: ['conectar_google', 'listar_calendarios', 'consultar_eventos', 'buscar_huecos_libres', 'crear_evento', 'modificar_evento', 'cancelar_evento'],
   correo: ['conectar_google', 'listar_correos', 'leer_correo', 'resumir_correos_urgentes', 'crear_borrador_correo'],
   github: ['crear_rama_trabajo', 'crear_commit', 'abrir_pull_request', 'empujar_rama', 'ejecutar_tarea_programacion'],
   cuota: ['consultar_cuota_tenant', 'solicitar_upgrade_tenant'],

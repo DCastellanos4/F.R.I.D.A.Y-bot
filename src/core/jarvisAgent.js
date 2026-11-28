@@ -622,7 +622,7 @@ export function analizarIntencion(mensaje) {
     tools.push(...herramientasJarvis.filter(h => ['vigilar_ruta', 'listar_rutas_vigiladas', 'cancelar_vigilancia_ruta', 'registrar_precio_ruta'].includes(h.function.name)));
   }
   if (matchCalendario) {
-    tools.push(...herramientasJarvis.filter(h => ['conectar_google', 'consultar_eventos', 'crear_evento', 'modificar_evento', 'cancelar_evento'].includes(h.function.name)));
+    tools.push(...herramientasJarvis.filter(h => ['conectar_google', 'consultar_eventos', 'crear_evento', 'modificar_evento', 'cancelar_evento', 'buscar_huecos_libres', 'listar_calendarios'].includes(h.function.name)));
   }
   if (matchCorreo) {
     tools.push(...herramientasJarvis.filter(h => ['conectar_google', 'listar_correos', 'leer_correo', 'resumir_correos_urgentes', 'crear_borrador_correo'].includes(h.function.name)));
@@ -1513,12 +1513,21 @@ async function consultarJarvisInterna(mensajeUsuario, historial = [], opciones =
   }
 
   if (esConsultaCalendario(mensajeUsuario)) {
-    if (opciones.tenantId && opciones.tenantId !== 'propietario') return 'Capacidad no disponible para este usuario.';
+    const permCal = puedeEjecutarHerramienta({
+      tenantId: opciones.tenantId,
+      herramienta: 'consultar_eventos',
+      rolDe: opciones.rolDeTenant,
+      permisosDe: opciones.permisosDeTenant,
+      permitidasUsuario: opciones.permitidasUsuario
+    });
+    if (!permCal.permitido) return 'Capacidad no disponible para este usuario.';
     try {
-      const hoyInicio = new Date();
-      hoyInicio.setHours(0, 0, 0, 0);
-      const hoyFin = new Date();
-      hoyFin.setHours(23, 59, 59, 999);
+      const fechaMadrid = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date());
+      const probe = new Date(`${fechaMadrid}T12:00:00Z`);
+      const madridStr = probe.toLocaleString('sv-SE', { timeZone: 'Europe/Madrid' }).replace(' ', 'T') + 'Z';
+      const offsetMs = new Date(madridStr).getTime() - probe.getTime();
+      const hoyInicio = new Date(new Date(`${fechaMadrid}T00:00:00.000Z`).getTime() - offsetMs);
+      const hoyFin = new Date(new Date(`${fechaMadrid}T23:59:59.999Z`).getTime() - offsetMs);
       const resCal = await consultarEventos(
         { desde: hoyInicio.toISOString(), hasta: hoyFin.toISOString() },
         depsCalendarioDe(opciones)
@@ -1527,17 +1536,20 @@ async function consultarJarvisInterna(mensajeUsuario, historial = [], opciones =
         // Si no tiene Google conectado, dejamos que el flujo principal responda o ofrezca conectar_google
         throw new Error(resCal.error || 'Google Calendar no conectado');
       }
+      const esPropietario = !opciones.tenantId || opciones.tenantId === 'propietario';
+      const prefijo = esPropietario ? 'David, ' : '';
       let textoCal = '';
       if (!resCal.ok || !resCal.eventos || resCal.eventos.length === 0) {
-        textoCal = 'David, para hoy no tienes eventos programados en el calendario.';
+        textoCal = `${prefijo}para hoy no tienes eventos programados en el calendario.`;
       } else {
         const lineas = resCal.eventos.map(e => {
-          const hora = e.inicio
+          const esSoloFecha = e.esTodoElDia || (typeof e.inicio === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(e.inicio));
+          const hora = (e.inicio && !esSoloFecha)
             ? new Date(e.inicio).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid' })
             : 'Todo el dia';
           return `- ${hora}: ${e.titulo || e.summary || 'Evento'}${e.ubicacion ? ` (${e.ubicacion})` : ''}`;
         });
-        textoCal = `David, tienes ${resCal.eventos.length} evento(s) para hoy:\n${lineas.join('\n')}`;
+        textoCal = `${prefijo}tienes ${resCal.eventos.length} evento(s) para hoy:\n${lineas.join('\n')}`;
       }
       traza.via = 'determinista_calendario';
       traza.complejidad = clasificarComplejidadTurno({ esRutaDeterminista: true });

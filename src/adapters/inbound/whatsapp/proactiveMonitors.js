@@ -23,7 +23,8 @@ import { enHorarioSilencio, esAlertaUrgente } from '../../../services/quietHours
 import { programarEnvioMatutino } from '../../../services/dailyBriefing.js';
 import { iniciarProgramacionBackup } from '../../../services/backupScheduleService.js';
 import { mensajeErrorParaUsuario } from '../../../services/errorSanitizerService.js';
-import { drainAlerts, formatAlertText, peekAlerts } from '../../../services/alertQueueService.js';
+import { drainAlerts, drainTenantAlerts, formatAlertText, peekAlerts } from '../../../services/alertQueueService.js';
+import { comprobarRecordatoriosCitas } from '../../../services/calendarService.js';
 import { checkAndHealContainers, inspectContainers, clasificarFalloDocker } from '../../../monitors/dockerMonitorService.js';
 import { checkAndPurgeIfExceeded } from '../../../system/diskStorageService.js';
 import { scanFail2banLog } from '../../../monitors/fail2banMonitorService.js';
@@ -235,10 +236,32 @@ export function inicializarServiciosProactivos({ enviarMensajeADavid, enviarMens
   setInterval(async () => {
     try {
       await drenarColaAlertas({ enviarMensajeADavid });
+      if (typeof enviarMensajeWhatsApp === 'function') {
+        const alertasTenant = drainTenantAlerts();
+        for (const a of alertasTenant) {
+          if (!a.destinatarioJid) continue;
+          const texto = `[D.A.V.I.S.] ${a.details || formatAlertText(a)}`;
+          await enviarMensajeWhatsApp(a.destinatarioJid, texto).catch(() => {});
+        }
+      }
     } catch (errCola) {
       console.error('Error drenando cola de alertas:', errCola.message);
     }
   }, 5 * 1000);
+
+  // 6a. Recordatorios previos automaticos de citas de Google Calendar (cada 2 minutos)
+  setInterval(async () => {
+    try {
+      await comprobarRecordatoriosCitas({ minutosAntes: 30 }, {
+        onRecordatorio: async (ev) => {
+          const lugar = ev.ubicacion ? `\nUbicacion: ${ev.ubicacion}` : '';
+          await enviarMensajeADavid(`[D.A.V.I.S. - CITA PROXIMA]\n\nEn ${ev.minutosRestantes} min (${ev.horaLocal}): ${ev.titulo}${lugar}`);
+        }
+      });
+    } catch {
+      // Silencioso si Google Calendar no esta conectado
+    }
+  }, 2 * 60 * 1000);
 
   // 6b. Radar de ofertas de empleo
   try {

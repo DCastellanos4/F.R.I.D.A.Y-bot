@@ -161,6 +161,7 @@ test('3. OAuth2 CRUD completo: crear, consultar, modificar y cancelar con Bearer
     calendarId: 'primary',
     apiKey: null,
     fetchFn: mockFetch,
+    verificarSolapes: false,
     now: 1_700_000_000_000
   };
 

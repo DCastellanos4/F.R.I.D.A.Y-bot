@@ -47,8 +47,7 @@ export const CLASIFICACION_HERRAMIENTAS = Object.freeze({
     'empujar_rama', 'abrir_pull_request', 'ejecutar_tarea_programacion'
   ],
   identidad: [
-    'activar_modo_vip', 'estado_modo_vip', 'agregar_contacto_vip', 'ejecutar_skill', 'proponer_skill', 'listar_skills',
-    'conectar_google'
+    'activar_modo_vip', 'estado_modo_vip', 'agregar_contacto_vip', 'ejecutar_skill', 'proponer_skill', 'listar_skills'
   ],
   terceros: [
     'programar_mensaje_whatsapp', 'listar_mensajes_programados', 'cancelar_mensaje_programado',
@@ -75,10 +74,12 @@ export const CLASIFICACION_HERRAMIENTAS = Object.freeze({
     'configurar_presupuesto', 'estado_presupuestos', 'escribir_diario', 'leer_diario', 'preguntar_documentos',
     'sugerir_menu', 'recomendar_serie_pelicula', 'iniciar_simulacro_entrevista', 'analizar_cv_oferta',
     'resumir_apuntes', 'priorizar_ideas', 'consultar_clima',
-    'escanear_ofertas_empleo', 'consultar_eventos', 'crear_evento', 'modificar_evento', 'cancelar_evento',
+    'escanear_ofertas_empleo',
     'listar_correos', 'leer_correo', 'resumir_correos_urgentes', 'crear_borrador_correo'
   ],
   datos_tenant: [
+    'conectar_google', 'consultar_eventos', 'crear_evento', 'modificar_evento', 'cancelar_evento',
+    'buscar_huecos_libres', 'listar_calendarios',
     'guardar_memoria', 'buscar_memoria', 'listar_memorias', 'olvidar_memoria', 'buscar_recuerdo_semantico',
     'guardar_regla_procedural', 'listar_reglas_procedurales', 'eliminar_regla_procedural',
     'consultar_rutinas_aprendidas',
@@ -106,6 +107,16 @@ export const CLASIFICACION_HERRAMIENTAS_MCP = Object.freeze({
 });
 
 export const CLASES_APTAS_TENANT = Object.freeze(['datos_tenant', 'sin_estado']);
+
+export const HERRAMIENTAS_COMERCIO_CALENDARIO = Object.freeze([
+  'conectar_google',
+  'consultar_eventos',
+  'crear_evento',
+  'modificar_evento',
+  'cancelar_evento',
+  'buscar_huecos_libres',
+  'listar_calendarios'
+]);
 
 export function claseDeHerramienta(nombre) {
   for (const [clase, lista] of Object.entries(CLASIFICACION_HERRAMIENTAS)) {

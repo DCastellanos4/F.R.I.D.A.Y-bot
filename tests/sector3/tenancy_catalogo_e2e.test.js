@@ -32,7 +32,16 @@ const families=[
  {file:'fechas_senaladas.json',create:'registrar_fecha_senalada',args:m=>({nombre:m,dia:1,mes:1}),read:'listar_fechas_senaladas',deletes:[['eliminar_fecha_senalada',m=>({criterio:m})]]},
  {file:'procedural_memory.json',create:'guardar_regla_procedural',args:m=>({regla:'Preferencia operativa '+m}),read:'listar_reglas_procedurales',deletes:[['eliminar_regla_procedural',m=>({criterio:m})]]}
 ];
-const readonlyTenant=['consultar_rutinas_aprendidas'];
+const readonlyTenant=[
+ 'consultar_rutinas_aprendidas',
+ 'conectar_google',
+ 'listar_calendarios',
+ 'consultar_eventos',
+ 'buscar_huecos_libres',
+ 'crear_evento',
+ 'modificar_evento',
+ 'cancelar_evento'
+];
 for(const f of families) test('E2E A/B/owner '+f.file+': alta/lectura/operaciones y borrado disponibles no mezclan',async()=>{
  const markerA='marca-a-'+f.file.split('.')[0],markerB='marca-b-'+f.file.split('.')[0],markerO='marca-owner-'+f.file.split('.')[0];
  for(const [tid,m]of [['propietario',markerO],['sint-b',markerB],['sint-a',markerA]]){

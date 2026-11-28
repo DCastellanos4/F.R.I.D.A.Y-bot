@@ -16,6 +16,7 @@ export function crearSqliteTenantRepository(db, deps = {}) {
   const getTenant = db.prepare('SELECT id, nombre, rol, estado, creado_en FROM tenants WHERE id = ?');
   const insIdent = db.prepare('INSERT INTO identidades (tenant_id, canal, identificador, creada_en) VALUES (?, ?, ?, ?)');
   const getIdent = db.prepare('SELECT tenant_id FROM identidades WHERE canal = ? AND identificador = ?');
+  const getIdentPorTenant = db.prepare('SELECT identificador FROM identidades WHERE tenant_id = ? AND canal = ? LIMIT 1');
 
   const permisos = db.prepare('SELECT herramienta FROM tenant_herramientas WHERE tenant_id = ? ORDER BY herramienta');
   const quitarPermisos = db.prepare('DELETE FROM tenant_herramientas WHERE tenant_id = ?');
@@ -60,6 +61,10 @@ export function crearSqliteTenantRepository(db, deps = {}) {
     },
     identidadRegistrada(canal, identificador) {
       return getIdent.get(String(canal),String(identificador))?.tenant_id || null;
+    },
+    buscarIdentidadPorTenant(tenantId, canal = 'whatsapp') {
+      afirmarTenantId(tenantId);
+      return getIdentPorTenant.get(tenantId, String(canal))?.identificador || null;
     },
     /** Coincidencia EXACTA. Devuelve tenantId o null. Nunca crea nada. */
     buscar(canal, identificador) {

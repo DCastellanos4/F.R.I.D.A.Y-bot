@@ -158,6 +158,34 @@ export function drainAlerts(options = {}) {
 }
 
 /**
+ * Atomically drains pending tenant-scoped WhatsApp notifications (must have tenantId and destinatarioJid).
+ *
+ * @param {object} [options={}]
+ * @param {string} [options.queuePath]
+ * @returns {Array<object>}
+ */
+export function drainTenantAlerts(options = {}) {
+  const queuePath = options.queuePath || DEFAULT_QUEUE_FILE;
+  const todas = readAlertsRaw(queuePath);
+  const aDrenar = [];
+  const restantes = [];
+
+  for (const a of todas) {
+    if (a && a.tenantId && a.destinatarioJid) {
+      aDrenar.push(a);
+    } else {
+      restantes.push(a);
+    }
+  }
+
+  if (todas.length > 0 && aDrenar.length > 0) {
+    writeAlertsRaw(restantes, queuePath);
+  }
+
+  return aDrenar;
+}
+
+/**
  * Peeks at pending alerts without removing them from the queue.
  *
  * @param {object} [options={}]

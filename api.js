@@ -39,6 +39,7 @@ import {
 } from './src/monitors/githubWebhookService.js';
 import { iniciarObservabilidad, atenderMetricas } from './src/observability/telemetry.js';
 import { generarEnlaceGoogleOAuth, procesarCallbackGoogleOAuth } from './src/services/tenantOAuthService.js';
+import { enqueueAlert } from './src/services/alertQueueService.js';
 
 // Observabilidad (Mejora 3): OTel + Prometheus, apagada salvo
 // DAVIS_OTEL_ENABLED=true. No-op seguro si las deps faltan.
@@ -132,6 +133,29 @@ export async function handleApiRequest(req, res) {
       res.writeHead(resultado.configRequired ? 503 : 400, { 'Content-Type': 'text/html; charset=utf-8' });
       res.end(`<html><body><h2>Error al conectar Google</h2><p>${String(resultado.error || 'Error desconocido').replace(/[<>&]/g, '')}</p></body></html>`);
       return;
+    }
+    try {
+      const servs = (resultado.servicios || []).join(', ');
+      if (!resultado.tenantId || resultado.tenantId === 'propietario') {
+        enqueueAlert({
+          title: 'Google conectado',
+          details: `Servicios activados (${servs}) para tu cuenta. Ya puedes usar Google Calendar desde WhatsApp.`,
+          priority: 'high'
+        });
+      } else {
+        const waId = contenedorCompartido?.tenantRepository?.buscarIdentidadPorTenant?.(resultado.tenantId, 'whatsapp');
+        if (waId) {
+          const destinatarioJid = waId.includes('@') ? waId : `${waId}@s.whatsapp.net`;
+          enqueueAlert({
+            title: 'Google conectado',
+            details: `Servicios activados (${servs}) para tu comercio. Ya puedes gestionar tu calendario desde WhatsApp.`,
+            priority: 'high',
+            destinatarioJid
+          }, { tenantId: resultado.tenantId });
+        }
+      }
+    } catch (errEnqueue) {
+      console.warn('[OAuth] No se pudo encolar confirmacion WhatsApp:', errEnqueue.message);
     }
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     res.end(`<html><body><h2>Google conectado</h2><p>Servicios activados (${resultado.servicios.join(', ')}) para el comercio "${resultado.tenantId}". Ya puedes cerrar esta ventana y volver a WhatsApp.</p></body></html>`);

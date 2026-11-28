@@ -85,7 +85,8 @@ test('1. Calendar: sincronizacion con Google Calendar API mockeada', async () =>
     fetchFn: mockFetch,
     apiKey: 'ai_fake_key',
     accessToken: 'ya29_fake_token',
-    calendarId: 'primary'
+    calendarId: 'primary',
+    verificarSolapes: false
   };
 
   const rCrear = await crearEvento({
@@ -193,11 +194,13 @@ test('3. Tools: herramientas registradas en tools.js y MAPA_INTENCION_HERRAMIENT
 
   // Calendar
   assert.ok(nombres.includes('conectar_google'));
+  assert.ok(nombres.includes('listar_calendarios'));
   assert.ok(nombres.includes('consultar_eventos'));
+  assert.ok(nombres.includes('buscar_huecos_libres'));
   assert.ok(nombres.includes('crear_evento'));
   assert.ok(nombres.includes('modificar_evento'));
   assert.ok(nombres.includes('cancelar_evento'));
-  assert.deepEqual(MAPA_INTENCION_HERRAMIENTAS.calendario, ['conectar_google', 'consultar_eventos', 'crear_evento', 'modificar_evento', 'cancelar_evento']);
+  assert.deepEqual(MAPA_INTENCION_HERRAMIENTAS.calendario, ['conectar_google', 'listar_calendarios', 'consultar_eventos', 'buscar_huecos_libres', 'crear_evento', 'modificar_evento', 'cancelar_evento']);
 
   // GitHub Agent
   assert.ok(nombres.includes('crear_rama_trabajo'));

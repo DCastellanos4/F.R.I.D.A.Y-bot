@@ -135,7 +135,7 @@ function rutaJsonTenant(tenantId, deps = {}) {
   if (tenantId === TENANT_PROPIETARIO) {
     return path.join(baseDir, 'oauth_tokens.enc.json');
   }
-  return path.join(rutaDatosTenant(baseDir, tenantId), 'oauth_tokens.enc.json');
+  return rutaDatosTenant(baseDir, tenantId, 'oauth_tokens.enc.json');
 }
 
 function leerJsonTokens(tenantId, deps = {}) {

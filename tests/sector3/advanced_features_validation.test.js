@@ -287,9 +287,9 @@ describe('2. Google Calendar bidireccional (crear, modificar, cancelar)', () => 
     assert.ok(nombres.includes('modificar_evento'));
     assert.ok(nombres.includes('cancelar_evento'));
 
-    assert.ok(CLASIFICACION_HERRAMIENTAS.datos_propietario.includes('crear_evento'));
-    assert.ok(CLASIFICACION_HERRAMIENTAS.datos_propietario.includes('modificar_evento'));
-    assert.ok(CLASIFICACION_HERRAMIENTAS.datos_propietario.includes('cancelar_evento'));
+    assert.ok(CLASIFICACION_HERRAMIENTAS.datos_tenant.includes('crear_evento'));
+    assert.ok(CLASIFICACION_HERRAMIENTAS.datos_tenant.includes('modificar_evento'));
+    assert.ok(CLASIFICACION_HERRAMIENTAS.datos_tenant.includes('cancelar_evento'));
 
     const mockChat = async ({ messages }) => {
       const ultimo = messages[messages.length - 1];

@@ -4,10 +4,17 @@
  * Politica estricta: cero emojis en codigo, comentarios y respuestas.
  */
 
-import { consultarEventos, crearEvento, modificarEvento, cancelarEvento } from '../../services/calendarService.js';
+import {
+  consultarEventos,
+  crearEvento,
+  modificarEvento,
+  cancelarEvento,
+  buscarHuecosLibres,
+  listarCalendarios
+} from '../../services/calendarService.js';
 import { obtenerRefreshTokenTenant, generarEnlaceGoogleOAuth, estadoConexionGoogleTenant, PROVIDERS_GOOGLE } from '../../services/tenantOAuthService.js';
 
-export function depsCalendarioDe(opciones = {}) {
+export function depsCalendarioDe(opciones = {}, args = {}) {
   let refreshToken = opciones.googleCalendarRefreshToken;
   if (refreshToken === undefined && opciones.tenantId) {
     refreshToken = obtenerRefreshTokenTenant(
@@ -16,11 +23,10 @@ export function depsCalendarioDe(opciones = {}) {
     ) || undefined;
   }
   return {
-    rutaArchivo: opciones.rutaArchivoCalendario,
     apiKey: opciones.googleCalendarApiKey,
     accessToken: opciones.googleCalendarToken,
     refreshToken,
-    calendarId: opciones.googleCalendarId,
+    calendarId: args.calendarId || opciones.googleCalendarId,
     fetchFn: opciones.fetchFnCalendar
   };
 }
@@ -42,6 +48,21 @@ function respuestaConectarSiFalta(res, opciones = {}) {
     ? `${basePublica}/oauth/google/start?tenantId=${encodeURIComponent(tenantId)}&servicio=calendar`
     : enlace.url;
   return `${res.error} Conectalo en 1 clic aqui:\n${urlMostrar}\n[INSTRUCCION: Incluye literalmente esa URL completa en tu respuesta al usuario.]`;
+}
+
+function formatearFechaEvento(valor, esTodoElDia = false) {
+  if (!valor) return '';
+  if (esTodoElDia || /^\d{4}-\d{2}-\d{2}$/.test(String(valor))) return String(valor).slice(0, 10);
+  const d = new Date(valor);
+  if (Number.isNaN(d.getTime())) return String(valor);
+  return d.toLocaleString('es-ES', {
+    timeZone: 'Europe/Madrid',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit'
+  });
 }
 
 export function crearManejadoresCalendario() {
@@ -70,27 +91,80 @@ export function crearManejadoresCalendario() {
       const ya = servicio === 'gmail' ? estado.gmail : (servicio === 'ambos' ? (estado.calendar && estado.gmail) : estado.calendar);
       return `${ya ? 'Ya tienes Google conectado, pero puedes reautorizarlo aqui' : 'Pulsa este enlace para conectar tu Google en 1 clic'} (${res.servicio}):\n${urlMostrar}\n[INSTRUCCION: Incluye literalmente esa URL completa en tu respuesta al usuario para que pueda pulsarla.]`;
     },
+    listar_calendarios: async (args, opciones) => {
+      const res = await listarCalendarios(depsCalendarioDe(opciones, args));
+      const msgConectar = respuestaConectarSiFalta(res, opciones);
+      if (msgConectar) return msgConectar;
+      if (!res.ok) return res.error || 'No se pudieron listar los calendarios.';
+      if (!Array.isArray(res.calendarios) || res.calendarios.length === 0) {
+        return 'No se encontraron calendarios disponibles en la cuenta.';
+      }
+      const lineas = res.calendarios.map((c) => `- ${c.nombre} (id: ${c.id}${c.principal ? ', principal' : ''})`);
+      return `Calendarios disponibles (${res.calendarios.length}):\n${lineas.join('\n')}`;
+    },
     consultar_eventos: async (args, opciones) => {
-      const res = await consultarEventos({ desde: args.desde, hasta: args.hasta }, depsCalendarioDe(opciones));
+      const res = await consultarEventos(
+        { desde: args.desde, hasta: args.hasta, calendarId: args.calendarId },
+        depsCalendarioDe(opciones, args)
+      );
       const msgConectar = respuestaConectarSiFalta(res, opciones);
       if (msgConectar) return msgConectar;
       if (!res.ok) return res.error || 'No se pudieron consultar los eventos del calendario.';
       if (!Array.isArray(res.eventos) || res.eventos.length === 0) {
         return 'No hay eventos programados en ese rango de fechas.';
       }
-      const lineas = res.eventos.map((e) => `- ${e.inicio}${e.fin ? ' -> ' + e.fin : ''}: ${e.titulo}${e.descripcion ? ` (${e.descripcion})` : ''}`);
+      const lineas = res.eventos.map((e) => {
+        const ini = e.esTodoElDia ? `Todo el dia (${formatearFechaEvento(e.inicio, true)})` : formatearFechaEvento(e.inicio);
+        const extras = [];
+        if (e.ubicacion) extras.push(`lugar: ${e.ubicacion}`);
+        if (Array.isArray(e.invitados) && e.invitados.length > 0) extras.push(`invitados: ${e.invitados.join(', ')}`);
+        if (e.descripcion) extras.push(e.descripcion);
+        return `- ${ini}: ${e.titulo}${extras.length > 0 ? ` (${extras.join(' | ')})` : ''}`;
+      });
       return `Eventos encontrados (${res.eventos.length}):\n${lineas.join('\n')}`;
+    },
+    buscar_huecos_libres: async (args, opciones) => {
+      const res = await buscarHuecosLibres({
+        fecha: args.fecha,
+        desde: args.desde,
+        duracionMinutos: args.duracionMinutos,
+        horaInicioLaboral: args.horaInicioLaboral,
+        horaFinLaboral: args.horaFinLaboral,
+        calendarId: args.calendarId
+      }, depsCalendarioDe(opciones, args));
+      const msgConectar = respuestaConectarSiFalta(res, opciones);
+      if (msgConectar) return msgConectar;
+      if (!res.ok) return res.error || 'No se pudieron calcular los huecos libres.';
+      if (!Array.isArray(res.huecos) || res.huecos.length === 0) {
+        return `No hay huecos libres de al menos ${res.duracionMinutos} minutos para el ${res.fecha}.`;
+      }
+      const lineas = res.huecos.map((h) => `- ${h.inicioLocal} a ${h.finLocal} (${h.minutosDisponibles} min)`);
+      return `Huecos libres el ${res.fecha} (minimo ${res.duracionMinutos} min):\n${lineas.join('\n')}`;
     },
     crear_evento: async (args, opciones) => {
       const res = await crearEvento({
         titulo: args.titulo,
         inicio: args.inicio,
         fin: args.fin,
-        descripcion: args.descripcion
-      }, depsCalendarioDe(opciones));
+        descripcion: args.descripcion,
+        todoElDia: args.todoElDia,
+        recurrencia: args.recurrencia,
+        rrule: args.rrule,
+        ubicacion: args.ubicacion,
+        invitados: args.invitados,
+        recordatorioMinutos: args.recordatorioMinutos,
+        calendarId: args.calendarId,
+        ignorarConflictos: args.ignorarConflictos
+      }, depsCalendarioDe(opciones, args));
       const msgConectar = respuestaConectarSiFalta(res, opciones);
       if (msgConectar) return msgConectar;
-      return !res.ok ? res.error : `Evento registrado: "${res.evento.titulo}" el ${res.evento.inicio}${res.evento.fin ? ' hasta ' + res.evento.fin : ''}.`;
+      if (!res.ok) return res.error;
+      const detalles = [];
+      if (res.evento.esTodoElDia) detalles.push('dia completo');
+      if (res.evento.ubicacion) detalles.push(`ubicacion: ${res.evento.ubicacion}`);
+      if (Array.isArray(res.evento.invitados) && res.evento.invitados.length > 0) detalles.push(`invitados: ${res.evento.invitados.join(', ')}`);
+      if (Array.isArray(res.evento.recurrencia) && res.evento.recurrencia.length > 0) detalles.push(`recurrencia: ${res.evento.recurrencia[0]}`);
+      return `Evento registrado: "${res.evento.titulo}" el ${res.evento.inicio}${res.evento.fin ? ' hasta ' + res.evento.fin : ''}${detalles.length > 0 ? ` (${detalles.join(', ')})` : ''}.`;
     },
     modificar_evento: async (args, opciones) => {
       const res = await modificarEvento({
@@ -99,8 +173,16 @@ export function crearManejadoresCalendario() {
         titulo: args.titulo,
         inicio: args.inicio,
         fin: args.fin,
-        descripcion: args.descripcion
-      }, depsCalendarioDe(opciones));
+        descripcion: args.descripcion,
+        todoElDia: args.todoElDia,
+        recurrencia: args.recurrencia,
+        rrule: args.rrule,
+        ubicacion: args.ubicacion,
+        invitados: args.invitados,
+        recordatorioMinutos: args.recordatorioMinutos,
+        calendarId: args.calendarId,
+        ignorarConflictos: args.ignorarConflictos
+      }, depsCalendarioDe(opciones, args));
       const msgConectar = respuestaConectarSiFalta(res, opciones);
       if (msgConectar) return msgConectar;
       return !res.ok ? res.error : `Evento modificado: "${res.evento.titulo}" (inicio: ${res.evento.inicio}).`;
@@ -109,8 +191,9 @@ export function crearManejadoresCalendario() {
       const res = await cancelarEvento({
         id: args.id,
         criterio: args.criterio,
-        titulo: args.titulo
-      }, depsCalendarioDe(opciones));
+        titulo: args.titulo,
+        calendarId: args.calendarId
+      }, depsCalendarioDe(opciones, args));
       const msgConectar = respuestaConectarSiFalta(res, opciones);
       if (msgConectar) return msgConectar;
       return !res.ok ? res.error : `Evento cancelado (${res.cancelados} evento(s) eliminado(s)).`;
