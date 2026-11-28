@@ -17,9 +17,10 @@ import path from 'node:path';
 import { DATA_DIR } from '../config/paths.js';
 import { esTenantIdValido, TENANT_PROPIETARIO, afirmarTenantId } from '../core/tenancy.js';
 import { esNombrePlanValido, PLANES } from './tenantQuotaService.js';
-import { CLASES_APTAS_TENANT, claseDeHerramienta } from './rbacService.js';
+import { CLASES_APTAS_TENANT, claseDeHerramienta, HERRAMIENTAS_COMERCIO_CALENDARIO } from './rbacService.js';
 
 export const HERRAMIENTAS_DEFECTO_TENANT = Object.freeze([
+  ...HERRAMIENTAS_COMERCIO_CALENDARIO,
   'guardar_memoria',
   'buscar_memoria',
   'listar_memorias',

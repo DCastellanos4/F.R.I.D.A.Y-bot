@@ -18,6 +18,11 @@ import {
 } from '../../src/services/rbacService.js';
 import { consultarJarvisEnAmbito } from '../../src/core/jarvisAgent.js';
 import { enqueueAlert, drainAlerts, drainTenantAlerts } from '../../src/services/alertQueueService.js';
+import { provisionarTenant } from '../../src/services/tenantProvisioningService.js';
+import { abrirBaseDatos } from '../../src/adapters/outbound/persistence/sqlite/connection.js';
+import { ejecutarMigraciones } from '../../src/adapters/outbound/persistence/sqlite/migraciones.js';
+import { crearSqliteTenantRepository } from '../../src/adapters/outbound/persistence/sqlite/sqliteTenantRepository.js';
+import { crearSqliteOAuthTokenStore, guardarRefreshTokenTenant } from '../../src/services/tenantOAuthService.js';
 
 test('1. RBAC: herramientas de calendario habilitadas para comercios (datos_tenant)', () => {
   for (const h of HERRAMIENTAS_COMERCIO_CALENDARIO) {
@@ -249,5 +254,65 @@ test('5. Confirmacion WhatsApp OAuth: drainTenantAlerts separa avisos de comerci
   assert.strictEqual(tenantAlerts[0].tenantId, 'comercio_1');
   assert.strictEqual(tenantAlerts[0].destinatarioJid, '34600112233@s.whatsapp.net');
 
+  fs.rmSync(tmpDir, { recursive: true, force: true });
+});
+
+test('6. Provisioning E2E: alta de tenant recibe permisos de calendario y agenda en su Google Calendar', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'davis-prov-cal-'));
+  const dbPath = path.join(tmpDir, 'test.db');
+  const db = abrirBaseDatos(dbPath);
+  ejecutarMigraciones(db);
+  const tenantRepo = crearSqliteTenantRepository(db);
+  const oauthStore = crearSqliteOAuthTokenStore(db);
+  const encKey = '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
+
+  const resProv = await provisionarTenant({
+    id: 'clinica_sol',
+    nombre: 'Clinica Sol',
+    plan: 'cliente',
+    canal: 'whatsapp',
+    identificador: '34699887766'
+  }, {
+    tenantRepository: tenantRepo,
+    dataDir: tmpDir
+  });
+  assert.strictEqual(resProv.ok, true);
+  const permisosClinica = tenantRepo.leerPermisos('clinica_sol');
+  assert.ok(permisosClinica.includes('crear_evento'));
+  assert.ok(permisosClinica.includes('conectar_google'));
+
+  const g = guardarRefreshTokenTenant({
+    tenantId: 'clinica_sol',
+    provider: 'google_calendar',
+    refreshToken: 'rt_clinica_sol'
+  }, { store: oauthStore, encryptionKey: encKey });
+  assert.strictEqual(g.ok, true);
+
+  let usadoBearer = '';
+  const respuesta = await consultarJarvisEnAmbito('que eventos tengo hoy', [], {
+    tenantId: 'clinica_sol',
+    controlUso: { autorizar: () => ({ permitido: true }) },
+    rolDeTenant: (id) => tenantRepo.obtener(id)?.rol || null,
+    permisosDeTenant: (id) => tenantRepo.leerPermisos(id),
+    oauthTokenStore: oauthStore,
+    oauthEncryptionKey: encKey,
+    googleClientId: 'cid-test',
+    fetchFnCalendar: async (url, opts = {}) => {
+      if (String(url).includes('oauth2.googleapis.com/token')) {
+        return { ok: true, json: async () => ({ access_token: 'at_clinica_sol', expires_in: 3600 }) };
+      }
+      usadoBearer = opts?.headers?.authorization || '';
+      return {
+        ok: true,
+        json: async () => ({
+          items: [{ id: 'ev_sol_1', summary: 'Limpieza dental', start: { dateTime: '2026-11-28T10:00:00+01:00' }, end: { dateTime: '2026-11-28T10:30:00+01:00' } }]
+        })
+      };
+    }
+  });
+  assert.match(respuesta, /10:00: Limpieza dental/);
+  assert.strictEqual(usadoBearer, 'Bearer at_clinica_sol');
+
+  db.close();
   fs.rmSync(tmpDir, { recursive: true, force: true });
 });
