@@ -4,18 +4,15 @@ import { herramientasParaIntenciones, MAPA_INTENCION_HERRAMIENTAS } from './tool
 /**
  * intentRouterService.js
  *
- * Clasificador de intenciones por modelo, respaldo del enrutador por regex.
+ * Clasificador de intenciones por modelo (LLM-first y respaldo del enrutador por regex).
  *
- * Cuando el enrutador por expresiones regulares no reconoce el mensaje (su
- * "safety net" volcaria las 32 herramientas en el contexto), este servicio
- * pide al modelo una clasificacion acotada: una etiqueta de intencion y una
- * confianza entre 0 y 1.
+ * Pide al modelo una clasificacion acotada: una o hasta dos etiquetas de
+ * intencion y una confianza entre 0 y 1.
  *
  * - Confianza alta (>= UMBRAL_CONFIANZA): se inyectan solo las herramientas
- *   de esa intencion. Hipotesis a medir con la bateria dorada: menos tokens y
- *   menos herramientas equivocadas; no esta garantizado, hay que medirlo.
- * - Confianza baja: no se inyecta ninguna herramienta y el agente pide una
- *   aclaracion breve en lugar de actuar a ciegas.
+ *   de esas intenciones.
+ * - Confianza baja: no se inyecta ninguna herramienta (en safetyNet) o se cae
+ *   al respaldo local.
  *
  * Las clasificaciones se cachean por mensaje normalizado para no repetir la
  * llamada al modelo en mensajes identicos.
@@ -27,19 +24,10 @@ export const UMBRAL_CONFIANZA = 0.6;
 const MAX_CACHE = 100;
 const cacheClasificaciones = new Map();
 
-// ---------------- Salud del clasificador (metrica + aviso acotado) ----------------
-// El clasificador estuvo caido en produccion sin que nadie lo supiera hasta
-// que el catalogo crecio y el volcado rompio todo con el 400. Cada intento
-// de clasificacion queda registrado en un JSONL local; si la tasa de fallo
-// reciente es alta se avisa a David UNA vez cada 24 h como maximo.
-
-const VENTANA_SALUD = 10;        // clasificaciones recientes evaluadas
-const UMBRAL_TASA_FALLO = 0.8;   // >=80% de fallos = no saludable
+const VENTANA_SALUD = 10;
+const UMBRAL_TASA_FALLO = 0.8;
 const COOLDOWN_AVISO_MS = 24 * 60 * 60 * 1000;
 
-// Puerto de salida: la persistencia de metricas vive en un adaptador
-// (jsonlClassifierMetricsStore) inyectado por la raiz de composicion.
-// Sin inyeccion, almacen sin-op: el core nunca toca fs.
 const STORE_NOOP = Object.freeze({ registrar() {}, leerEventos() { return []; } });
 
 function almacenMetricas(deps = {}) {
@@ -50,11 +38,6 @@ function almacenMetricas(deps = {}) {
   return STORE_NOOP;
 }
 
-/**
- * Salud reciente del clasificador: sobre las ultimas VENTANA_SALUD
- * clasificaciones reales (sin cache), no saludable si la tasa de
- * parse_fail|error llega al umbral.
- */
 export function evaluarSaludClasificador(deps = {}) {
   const reales = almacenMetricas(deps).leerEventos().filter((e) => e.tipo === 'clasificacion' && e.resultado !== 'cache');
   const ventana = reales.slice(-VENTANA_SALUD);
@@ -64,10 +47,6 @@ export function evaluarSaludClasificador(deps = {}) {
   return { saludable: tasaFallo < UMBRAL_TASA_FALLO, muestras: ventana.length, tasaFallo };
 }
 
-/**
- * Avisa a David a traves de deps.avisarSaludClasificador si el clasificador
- * no esta saludable y no se aviso en las ultimas 24 h. Devuelve true si aviso.
- */
 export async function comprobarYAvisarSalud(deps = {}) {
   if (typeof deps.avisarSaludClasificador !== 'function') return false;
   const salud = evaluarSaludClasificador(deps);
@@ -83,12 +62,6 @@ export async function comprobarYAvisarSalud(deps = {}) {
   return true;
 }
 
-/**
- * Segundo nivel del enrutador: cuando la seleccion por regex supera el
- * limite del proveedor (mensaje multi-area), el modelo elige las areas
- * dominantes ENTRE las ya detectadas y se ofrecen solo sus herramientas.
- * Devuelve [] si el modelo no responde algo aprovechable.
- */
 export async function seleccionarDominiosConModelo(mensaje, dominios, deps = {}) {
   if (!Array.isArray(dominios) || dominios.length === 0) return [];
   const chatCompletion = deps.chatCompletion;
@@ -115,7 +88,6 @@ const ETIQUETAS = Object.keys(MAPA_INTENCION_HERRAMIENTAS);
 function leerCache(clave) {
   if (!cacheClasificaciones.has(clave)) return null;
   const valor = cacheClasificaciones.get(clave);
-  // refrescar LRU
   cacheClasificaciones.delete(clave);
   cacheClasificaciones.set(clave, valor);
   return valor;
@@ -134,14 +106,16 @@ export function limpiarCacheClasificaciones() {
 }
 
 /**
- * Extrae { intencion, confianza } de la respuesta del modelo con tolerancia
- * a formatos (JSON puro, JSON dentro de texto, "etiqueta 0.8").
+ * Extrae { intencion, intenciones, confianza } de la respuesta del modelo con
+ * tolerancia a formatos (JSON puro, JSON con markdown, multiples intenciones,
+ * "etiqueta 0.8" o etiqueta suelta).
  */
 export function parsearClasificacion(texto) {
   if (!texto || typeof texto !== 'string') return null;
 
   let candidato = null;
-  const matchJson = texto.match(/\{[\s\S]*?\}/);
+  const limpio = texto.replace(/```json|```/gi, '').trim();
+  const matchJson = limpio.match(/\{[\s\S]*?\}/);
   if (matchJson) {
     try {
       candidato = JSON.parse(matchJson[0]);
@@ -151,32 +125,37 @@ export function parsearClasificacion(texto) {
   }
 
   if (!candidato) {
-    const matchTexto = texto.match(/([a-zA-Z_]+)\s*[,:]?\s*(0(?:\.\d+)?|1(?:\.0+)?)/);
+    const matchTexto = limpio.match(/([a-zA-Z_]+)\s*[,:]?\s*(0(?:\.\d+)?|1(?:\.0+)?)/);
     if (matchTexto) {
       candidato = { intencion: matchTexto[1], confianza: parseFloat(matchTexto[2]) };
     }
   }
 
-  if (!candidato) return null;
+  if (!candidato) {
+    const etiquetaSuelta = limpio.toLowerCase().trim();
+    if (ETIQUETAS.includes(etiquetaSuelta)) {
+      return { intencion: etiquetaSuelta, intenciones: [etiquetaSuelta], confianza: 0.85 };
+    }
+    return null;
+  }
 
-  const intencion = String(candidato.intencion || candidato.intent || '').trim();
-  const confianza = Number(candidato.confianza ?? candidato.confidence);
+  let intenciones = [];
+  if (Array.isArray(candidato.intenciones)) {
+    intenciones = candidato.intenciones.map((x) => String(x || '').trim()).filter((x) => ETIQUETAS.includes(x));
+  }
+  const intencionPrincipal = String(candidato.intencion || candidato.intent || intenciones[0] || '').trim();
+  if (intencionPrincipal && ETIQUETAS.includes(intencionPrincipal) && !intenciones.includes(intencionPrincipal)) {
+    intenciones.unshift(intencionPrincipal);
+  }
+  if (intenciones.length === 0) return null;
 
-  if (!ETIQUETAS.includes(intencion)) return null;
+  const rawConf = candidato.confianza ?? candidato.confidence;
+  const confianza = rawConf === undefined || rawConf === null ? 0.85 : Number(rawConf);
   if (!isFinite(confianza) || confianza < 0 || confianza > 1) return null;
 
-  return { intencion, confianza };
+  return { intencion: intenciones[0], intenciones: intenciones.slice(0, 3), confianza };
 }
 
-/**
- * Clasifica la intencion del mensaje con el modelo.
- *
- * @param {string} mensaje
- * @param {object} [deps]
- * @param {Function} [deps.chatCompletion] - LLM inyectado (obligatorio en pruebas;
- *        en produccion se inyecta desde jarvisAgent para compartir configuracion)
- * @returns {Promise<{ intencion: string, confianza: number, herramientas: Array, origen: string } | null>}
- */
 export async function clasificarIntencionConModelo(mensaje, deps = {}) {
   if (!mensaje || typeof mensaje !== 'string') return null;
   const chatCompletion = deps.chatCompletion;
@@ -186,18 +165,13 @@ export async function clasificarIntencionConModelo(mensaje, deps = {}) {
   const enCache = leerCache(clave);
   if (enCache) return { ...enCache, origen: 'cache' };
 
-  // Costura RF-02: con enrutador especulativo inyectado (SLM local con
-  // escalada), la clasificacion pasa por el. El umbral de inyeccion de
-  // herramientas (UMBRAL_CONFIANZA = 0.6), la cache por mensaje
-  // normalizado y las metricas de salud se conservan EXACTOS sobre la
-  // clasificacion final, venga de la via local o de la nube. Si el
-  // enrutador falla, se cae a la via directa historica.
   if (deps.enrutadorInferencia && typeof deps.enrutadorInferencia.clasificarIntencion === 'function') {
     try {
       const r = await deps.enrutadorInferencia.clasificarIntencion(mensaje, ETIQUETAS, { tenantId: deps.tenantId });
       if (r && r.intencion) {
         const resultado = {
           intencion: r.intencion,
+          intenciones: [r.intencion],
           confianza: r.confianza,
           herramientas: r.confianza >= UMBRAL_CONFIANZA
             ? herramientasParaIntenciones([r.intencion])
@@ -206,6 +180,7 @@ export async function clasificarIntencionConModelo(mensaje, deps = {}) {
         };
         escribirCache(clave, {
           intencion: resultado.intencion,
+          intenciones: resultado.intenciones,
           confianza: resultado.confianza,
           herramientas: resultado.herramientas
         });
@@ -226,11 +201,11 @@ export async function clasificarIntencionConModelo(mensaje, deps = {}) {
   }
 
   const promptSistema = [
-    'Clasifica la intencion principal del mensaje de David en UNA de estas etiquetas:',
+    'Clasifica la intencion del mensaje de David usando 1 o hasta 2 etiquetas de esta lista:',
     ETIQUETAS.join(', ') + '.',
-    'Responde SOLO con un JSON: {"intencion": "<etiqueta>", "confianza": <numero entre 0 y 1>}.',
-    'Usa "conversacion" si es charla sin accion. Si dudas entre varias, baja la confianza.',
-    'Sin emojis, sin explicaciones.'
+    'Guia rapida: calendario = Google Calendar, eventos, citas, agenda, conectar/vincular google; correo = Gmail, emails, bandeja, borradores; recordatorio = alarmas/avisos simples (NO eventos de calendario); conversacion = charla sin accion.',
+    'Responde SOLO con JSON valido: {"intencion": "<etiqueta>", "intenciones": ["<etiqueta>"], "confianza": <0..1>}.',
+    'Sin emojis, sin markdown, sin explicaciones.'
   ].join(' ');
 
   try {
@@ -249,16 +224,22 @@ export async function clasificarIntencionConModelo(mensaje, deps = {}) {
       return null;
     }
 
+    const listaIntenciones = Array.isArray(clasificacion.intenciones) && clasificacion.intenciones.length > 0
+      ? clasificacion.intenciones
+      : [clasificacion.intencion];
+
     const resultado = {
       ...clasificacion,
+      intenciones: listaIntenciones,
       herramientas: clasificacion.confianza >= UMBRAL_CONFIANZA
-        ? herramientasParaIntenciones([clasificacion.intencion])
+        ? herramientasParaIntenciones(listaIntenciones)
         : [],
       origen: 'modelo'
     };
 
     escribirCache(clave, {
       intencion: resultado.intencion,
+      intenciones: resultado.intenciones,
       confianza: resultado.confianza,
       herramientas: resultado.herramientas
     });

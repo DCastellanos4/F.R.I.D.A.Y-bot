@@ -1550,32 +1550,38 @@ async function consultarJarvisInterna(mensajeUsuario, historial = [], opciones =
     }
   }
 
-  if (analisis.safetyNet) {
-    const clasificacion = await conSpan('clasificacion', { via: 'safety_net' }, () => clasificarIntencionConModelo(mensajeUsuario, { ...opciones, chatCompletion: chatImpl }));
+  const usarRouterLlmPrincipal = opciones.routerLlmPrincipal !== undefined
+    ? Boolean(opciones.routerLlmPrincipal)
+    : (typeof opciones.chatCompletion !== 'function' && process.env.DAVIS_ROUTER_LLM_FIRST !== '0');
+
+  if (analisis.safetyNet || (usarRouterLlmPrincipal && !analisis.esChitChat && !analisis.intenciones.includes('generativo'))) {
+    const viaSpan = analisis.safetyNet ? 'safety_net' : 'llm_primary';
+    const clasificacion = await conSpan('clasificacion', { via: viaSpan }, () => clasificarIntencionConModelo(mensajeUsuario, { ...opciones, chatCompletion: chatImpl }));
     // Vigilancia de salud del clasificador: aviso acotado (1/24h) si la
     // tasa de fallo reciente es alta. No bloquea la respuesta.
     comprobarYAvisarSalud({ ...opciones, chatCompletion: chatImpl }).catch((e) => console.error('[SaludClasificador] aviso fallido:', e.message));
     if (clasificacion && clasificacion.confianza >= UMBRAL_CONFIANZA) {
       herramientasActivas = clasificacion.herramientas;
+      if (Array.isArray(clasificacion.intenciones) && clasificacion.intenciones.length > 0) {
+        analisis.intenciones = clasificacion.intenciones;
+      } else if (clasificacion.intencion) {
+        analisis.intenciones = [clasificacion.intencion];
+      }
       traza.via = 'clasificador';
-      traza.clasificacion = { intencion: clasificacion.intencion, confianza: clasificacion.confianza };
-      console.log(`[RouterModelo] Intencion clasificada por modelo: ${clasificacion.intencion} (confianza ${clasificacion.confianza}, origen ${clasificacion.origen}).`);
-    } else if (clasificacion) {
+      traza.clasificacion = { intencion: clasificacion.intencion, intenciones: analisis.intenciones, confianza: clasificacion.confianza };
+      console.log(`[RouterModelo] Intencion clasificada por modelo (${viaSpan}): ${analisis.intenciones.join(', ')} (confianza ${clasificacion.confianza}, origen ${clasificacion.origen}).`);
+    } else if (clasificacion && analisis.safetyNet) {
       herramientasActivas = [];
       traza.via = 'desambiguacion';
       directivaDesambiguacion = '\n\n[DIRECTIVA DE DESAMBIGUACION: No esta claro que necesita David. NO inventes acciones, datos ni confirmaciones: pidele una aclaracion breve y concreta, ofreciendo como mucho dos opciones, antes de actuar. NUNCA afirmes que un servicio requiere clave, token, permiso o configuracion salvo que el resultado de una herramienta lo haya indicado.]';
       console.log(`[RouterModelo] Confianza insuficiente (${clasificacion.confianza}); se pide desambiguacion sin herramientas.`);
-    } else {
-      // Clasificador no disponible: red de seguridad robusta. Quedarse sin
-      // herramientas dejaba al modelo improvisando (en produccion llego a
-      // afirmar falsamente que Renfe requiere clave/token). Se ofrece el
-      // catalogo completo ACOTADO al limite del proveedor (el catalogo son
-      // 140 herramientas y el limite 128: volcarlo sin acotar reproduciria
-      // el 400), con una directiva de seleccion prudente.
+    } else if (!clasificacion && analisis.safetyNet) {
       herramientasActivas = limitarHerramientasParaProveedor(herramientasJarvis);
       traza.via = 'catalogo_acotado';
       directivaDesambiguacion = '\n\n[DIRECTIVA DE SELECCION PRUDENTE: el reconocimiento automatico de intencion no esta disponible. Usa una herramienta SOLO si la peticion encaja claramente con ella; si no encaja con claridad, pidele una aclaracion breve y concreta, ofreciendo como mucho dos opciones. NO inventes acciones, datos ni confirmaciones. NUNCA afirmes que un servicio requiere clave, token, permiso o configuracion salvo que el resultado de una herramienta lo haya indicado: Renfe/Cercanias funciona con datos abiertos sin credenciales, y de la EMT solo se dice que falta el alta si la herramienta responde config-required.]';
       console.log('[RouterModelo] Clasificador no disponible; catalogo acotado al limite del proveedor como red de seguridad.');
+    } else {
+      console.log('[RouterModelo] Fallback a seleccion local por baja confianza o indisponibilidad en modo LLM-first.');
     }
   }
 
