@@ -32,23 +32,25 @@ export function getGoogleOAuthConfig(deps = {}) {
 }
 
 const MARGEN_EXPIRACION_MS = 60 * 1000;
+const MAX_OAUTH_CACHE_ENTRIES = 200;
 
-let oauthTokenCache = {
-  accessToken: null,
-  expiresAt: 0,
-  clientId: null,
-  refreshToken: null
-};
+const oauthTokenCache = new Map();
 
 const avisosCitaEnviados = new Set();
 
 export function resetOAuthTokenCache() {
-  oauthTokenCache = {
-    accessToken: null,
-    expiresAt: 0,
-    clientId: null,
-    refreshToken: null
-  };
+  oauthTokenCache.clear();
+}
+
+function claveOAuthCache(clientId, refreshToken) {
+  return `${clientId}::${refreshToken}`;
+}
+
+export function invalidarAccessTokenCache(deps = {}) {
+  const { clientId, refreshToken } = getGoogleOAuthConfig(deps);
+  if (clientId && refreshToken) {
+    oauthTokenCache.delete(claveOAuthCache(clientId, refreshToken));
+  }
 }
 
 export function resetAvisosCitaCache() {
@@ -180,14 +182,15 @@ export async function obtenerAccessTokenValido(deps = {}) {
   const now = obtenerAhoraMs(deps);
 
   if (clientId && clientSecret && refreshToken) {
+    const clave = claveOAuthCache(clientId, refreshToken);
+    const entrada = oauthTokenCache.get(clave);
     const cacheValido =
-      oauthTokenCache.accessToken &&
-      oauthTokenCache.clientId === clientId &&
-      oauthTokenCache.refreshToken === refreshToken &&
-      (now + MARGEN_EXPIRACION_MS) < oauthTokenCache.expiresAt;
+      entrada &&
+      entrada.accessToken &&
+      (now + MARGEN_EXPIRACION_MS) < entrada.expiresAt;
 
     if (cacheValido) {
-      return oauthTokenCache.accessToken;
+      return entrada.accessToken;
     }
 
     const fetchFn = deps.fetchFn || fetchSeguro;
@@ -211,13 +214,15 @@ export async function obtenerAccessTokenValido(deps = {}) {
         const data = await res.json();
         if (data?.access_token) {
           const expiresInSec = Number(data.expires_in) > 0 ? Number(data.expires_in) : 3600;
-          oauthTokenCache = {
+          if (oauthTokenCache.size >= MAX_OAUTH_CACHE_ENTRIES) {
+            const oldestKey = oauthTokenCache.keys().next().value;
+            if (oldestKey !== undefined) oauthTokenCache.delete(oldestKey);
+          }
+          oauthTokenCache.set(clave, {
             accessToken: data.access_token,
-            expiresAt: now + expiresInSec * 1000,
-            clientId,
-            refreshToken
-          };
-          return oauthTokenCache.accessToken;
+            expiresAt: now + expiresInSec * 1000
+          });
+          return data.access_token;
         }
       }
     } catch {
@@ -226,6 +231,27 @@ export async function obtenerAccessTokenValido(deps = {}) {
   }
 
   return getGoogleAccessToken(deps);
+}
+
+async function fetchGoogleConRetry(url, fetchOptions = {}, deps = {}, tokenInicial = null) {
+  const fetchFn = deps.fetchFn || fetchSeguro;
+  const headersBase = { ...(fetchOptions.headers || {}) };
+  if (tokenInicial) headersBase.authorization = `Bearer ${tokenInicial}`;
+  let res = await fetchFn(url, { ...fetchOptions, headers: headersBase });
+  if (res.status === 401) {
+    const { clientId, clientSecret, refreshToken } = getGoogleOAuthConfig(deps);
+    if (clientId && clientSecret && refreshToken) {
+      invalidarAccessTokenCache(deps);
+      const nuevoToken = await obtenerAccessTokenValido(deps);
+      if (nuevoToken && nuevoToken !== tokenInicial) {
+        res = await fetchFn(url, {
+          ...fetchOptions,
+          headers: { ...headersBase, authorization: `Bearer ${nuevoToken}` }
+        });
+      }
+    }
+  }
+  return res;
 }
 
 /**
@@ -238,13 +264,10 @@ export async function listarCalendarios(deps = {}) {
     return respuestaNoConectado();
   }
 
-  const fetchFn = deps.fetchFn || fetchSeguro;
   const url = `https://www.googleapis.com/calendar/v3/users/me/calendarList${!token && apiKey ? `?key=${encodeURIComponent(apiKey)}` : ''}`;
 
   try {
-    const res = await fetchFn(url, {
-      headers: token ? { authorization: `Bearer ${token}` } : {}
-    });
+    const res = await fetchGoogleConRetry(url, {}, deps, token);
     if (!res.ok) {
       return { ok: false, error: `Error al listar calendarios en Google Calendar (HTTP ${res.status}).` };
     }
@@ -294,13 +317,10 @@ export async function consultarEventos({ desde, hasta, calendarId } = {}, deps =
   }
 
   const calId = encodeURIComponent(getCalendarId(deps, calendarId));
-  const fetchFn = deps.fetchFn || fetchSeguro;
   const url = `https://www.googleapis.com/calendar/v3/calendars/${calId}/events?timeMin=${encodeURIComponent(fDesde)}&timeMax=${encodeURIComponent(fHasta)}&singleEvents=true&orderBy=startTime${!token && apiKey ? `&key=${encodeURIComponent(apiKey)}` : ''}`;
 
   try {
-    const res = await fetchFn(url, {
-      headers: token ? { authorization: `Bearer ${token}` } : {}
-    });
+    const res = await fetchGoogleConRetry(url, {}, deps, token);
     if (!res.ok) {
       return { ok: false, error: `Error al consultar Google Calendar (HTTP ${res.status}).` };
     }
@@ -466,14 +486,12 @@ export async function crearEvento({
     : undefined;
 
   const calId = encodeURIComponent(getCalendarId(deps, calendarId));
-  const fetchFn = deps.fetchFn || fetchSeguro;
   const url = `https://www.googleapis.com/calendar/v3/calendars/${calId}/events${!token && apiKey ? `?key=${encodeURIComponent(apiKey)}` : ''}`;
 
   try {
-    const res = await fetchFn(url, {
+    const res = await fetchGoogleConRetry(url, {
       method: 'POST',
       headers: {
-        ...(token ? { authorization: `Bearer ${token}` } : {}),
         'content-type': 'application/json'
       },
       body: JSON.stringify({
@@ -486,7 +504,7 @@ export async function crearEvento({
         start: startObj,
         end: endObj
       })
-    });
+    }, deps, token);
     if (!res.ok) {
       return { ok: false, error: `Google Calendar rechazo la creacion del evento (HTTP ${res.status}).` };
     }
@@ -597,18 +615,16 @@ export async function modificarEvento({
   }
 
   const calId = encodeURIComponent(getCalendarId(deps, calendarId));
-  const fetchFn = deps.fetchFn || fetchSeguro;
   const url = `https://www.googleapis.com/calendar/v3/calendars/${calId}/events/${encodeURIComponent(targetId)}${!token && apiKey ? `?key=${encodeURIComponent(apiKey)}` : ''}`;
 
   try {
-    const res = await fetchFn(url, {
+    const res = await fetchGoogleConRetry(url, {
       method: 'PATCH',
       headers: {
-        ...(token ? { authorization: `Bearer ${token}` } : {}),
         'content-type': 'application/json'
       },
       body: JSON.stringify(patchBody)
-    });
+    }, deps, token);
     if (!res.ok) {
       return { ok: false, error: `Google Calendar rechazo la modificacion (HTTP ${res.status}).` };
     }
@@ -666,10 +682,7 @@ export async function cancelarEvento({ id, criterio, titulo, calendarId } = {}, 
       if (!ev.id) continue;
       try {
         const url = `https://www.googleapis.com/calendar/v3/calendars/${calId}/events/${encodeURIComponent(ev.id)}${!token && apiKey ? `?key=${encodeURIComponent(apiKey)}` : ''}`;
-        const r = await fetchFn(url, {
-          method: 'DELETE',
-          headers: token ? { authorization: `Bearer ${token}` } : {}
-        });
+        const r = await fetchGoogleConRetry(url, { method: 'DELETE' }, deps, token);
         if (r.ok || r.status === 204 || r.status === 410) borrados++;
       } catch {}
     }
@@ -681,10 +694,7 @@ export async function cancelarEvento({ id, criterio, titulo, calendarId } = {}, 
   if (id) {
     const url = `https://www.googleapis.com/calendar/v3/calendars/${calId}/events/${encodeURIComponent(id)}${!token && apiKey ? `?key=${encodeURIComponent(apiKey)}` : ''}`;
     try {
-      const res = await fetchFn(url, {
-        method: 'DELETE',
-        headers: token ? { authorization: `Bearer ${token}` } : {}
-      });
+      const res = await fetchGoogleConRetry(url, { method: 'DELETE' }, deps, token);
       if (res.ok || res.status === 204 || res.status === 410) {
         return { ok: true, eliminados: 1, cancelados: 1, nota: 'Evento cancelado en Google Calendar.', fuente: 'google' };
       }
@@ -711,10 +721,7 @@ export async function cancelarEvento({ id, criterio, titulo, calendarId } = {}, 
   for (const ev of coincidentes) {
     try {
       const url = `https://www.googleapis.com/calendar/v3/calendars/${calId}/events/${encodeURIComponent(ev.id)}${!token && apiKey ? `?key=${encodeURIComponent(apiKey)}` : ''}`;
-      const r = await fetchFn(url, {
-        method: 'DELETE',
-        headers: token ? { authorization: `Bearer ${token}` } : {}
-      });
+      const r = await fetchGoogleConRetry(url, { method: 'DELETE' }, deps, token);
       if (r.ok || r.status === 204 || r.status === 410) borrados++;
     } catch {}
   }

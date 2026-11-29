@@ -6,11 +6,14 @@ import path from 'node:path';
 
 import {
   crearEvento,
+  consultarEventos,
   buscarHuecosLibres,
   listarCalendarios,
   comprobarRecordatoriosCitas,
-  resetAvisosCitaCache
+  resetAvisosCitaCache,
+  resetOAuthTokenCache
 } from '../../src/services/calendarService.js';
+import { clasificarIntencionConModelo } from '../../src/core/intentRouterService.js';
 import {
   puedeEjecutarHerramienta,
   HERRAMIENTAS_COMERCIO_CALENDARIO,
@@ -315,4 +318,99 @@ test('6. Provisioning E2E: alta de tenant recibe permisos de calendario y agenda
 
   db.close();
   fs.rmSync(tmpDir, { recursive: true, force: true });
+});
+
+test('7. Cache OAuth2 en Map por tenant y retry automatico ante 401', async () => {
+  resetOAuthTokenCache();
+  let tokenCallsA = 0;
+  let tokenCallsB = 0;
+  let calCallsA = 0;
+
+  const mockFetch = async (url, opts = {}) => {
+    if (String(url).includes('oauth2.googleapis.com/token')) {
+      const bodyStr = String(opts.body || '');
+      if (bodyStr.includes('rt_A')) {
+        tokenCallsA++;
+        return { ok: true, json: async () => ({ access_token: `at_A_${tokenCallsA}`, expires_in: 3600 }) };
+      }
+      tokenCallsB++;
+      return { ok: true, json: async () => ({ access_token: `at_B_${tokenCallsB}`, expires_in: 3600 }) };
+    }
+    calCallsA++;
+    if (calCallsA === 3 && opts.headers?.authorization === 'Bearer at_A_1') {
+      return { ok: false, status: 401, json: async () => ({}) };
+    }
+    return { ok: true, json: async () => ({ items: [] }) };
+  };
+
+  const depsA = { clientId: 'cid', clientSecret: 'sec', refreshToken: 'rt_A', fetchFn: mockFetch, now: 1_700_000_000_000 };
+  const depsB = { clientId: 'cid', clientSecret: 'sec', refreshToken: 'rt_B', fetchFn: mockFetch, now: 1_700_000_000_000 };
+
+  await consultarEventos({}, depsA);
+  await consultarEventos({}, depsB);
+  // Al volver a A, sigue cacheado (no vuelve a pedir token por culpa de B) y si da 401 renueva una vez
+  await consultarEventos({}, depsA);
+
+  assert.strictEqual(tokenCallsB, 1);
+  assert.strictEqual(tokenCallsA, 2);
+});
+
+test('8. Respuesta directa sin 2a llamada de sintesis solo para tenants (no propietario)', async () => {
+  const uniq = Date.now();
+  let llamadasLlmTenant = 0;
+  const respTenant = await consultarJarvisEnAmbito('agenda corte manana a las 10', [], {
+    tenantId: `barberia_${uniq}`,
+    controlUso: { autorizar: () => ({ permitido: true }) },
+    rolDeTenant: () => 'usuario',
+    permisosDeTenant: () => ['crear_evento', 'consultar_eventos'],
+    googleCalendarToken: 'ya29_tenant',
+    fetchFnCalendar: async (url, opts = {}) => {
+      if (!opts.method || opts.method === 'GET') return { ok: true, json: async () => ({ items: [] }) };
+      return { ok: true, json: async () => ({ id: 'ev_1', summary: `Corte ${uniq}`, start: { dateTime: '2026-11-30T10:00:00+01:00' } }) };
+    },
+    chatCompletion: async () => {
+      llamadasLlmTenant++;
+      return {
+        model: 'stub',
+        message: { role: 'assistant', content: '', tool_calls: [{ id: 'tc1', function: { name: 'crear_evento', arguments: { titulo: `Corte ${uniq}`, inicio: '2026-11-30 10:00' } } }] }
+      };
+    }
+  });
+  assert.strictEqual(llamadasLlmTenant, 1);
+  assert.match(respTenant, /Evento registrado: "Corte/);
+
+  // Propietario SI hace 2a llamada de sintesis
+  let llamadasLlmOwner = 0;
+  const respOwner = await consultarJarvisEnAmbito('agenda corte manana a las 10', [], {
+    googleCalendarToken: 'ya29_owner',
+    fetchFnCalendar: async (url, opts = {}) => {
+      if (!opts.method || opts.method === 'GET') return { ok: true, json: async () => ({ items: [] }) };
+      return { ok: true, json: async () => ({ id: 'ev_2', summary: `Corte Owner ${uniq}`, start: { dateTime: '2026-11-30T10:00:00+01:00' } }) };
+    },
+    chatCompletion: async () => {
+      llamadasLlmOwner++;
+      if (llamadasLlmOwner === 1) {
+        return {
+          model: 'stub',
+          message: { role: 'assistant', content: '', tool_calls: [{ id: 'tc2', function: { name: 'crear_evento', arguments: { titulo: `Corte Owner ${uniq}`, inicio: '2026-11-30 10:00' } } }] }
+        };
+      }
+      return { model: 'stub', message: { role: 'assistant', content: 'Listo David, evento anotado.' } };
+    }
+  });
+  assert.strictEqual(llamadasLlmOwner, 2);
+  assert.match(respOwner, /Listo David/);
+});
+
+test('9. Router LLM usa routerModel rapido cuando se configura', async () => {
+  let modeloRecibido = null;
+  const res = await clasificarIntencionConModelo('quiero agendar una cita rapida prueba cache 991', {
+    routerModel: 'llama-3.1-8b-instant',
+    chatCompletion: async (req) => {
+      modeloRecibido = req.model;
+      return { message: { content: '{"intencion":"calendario","intenciones":["calendario"],"confianza":0.95}' } };
+    }
+  });
+  assert.strictEqual(modeloRecibido, 'llama-3.1-8b-instant');
+  assert.strictEqual(res.intencion, 'calendario');
 });

@@ -208,14 +208,31 @@ export async function clasificarIntencionConModelo(mensaje, deps = {}) {
     'Sin emojis, sin markdown, sin texto previo.'
   ].join(' ');
 
+  const routerModel = deps.routerModel
+    || process.env.DAVIS_ROUTER_MODEL
+    || ((process.env.GROQ_API_KEY && !process.env.OPENAI_API_KEY) ? 'llama-3.1-8b-instant' : undefined);
+
   try {
-    const res = await chatCompletion({
-      messages: [
-        { role: 'system', content: promptSistema },
-        { role: 'user', content: mensaje }
-      ],
-      options: { temperature: 0, num_predict: 512, max_tokens: 512, num_ctx: 8192 }
-    });
+    let res;
+    try {
+      res = await chatCompletion({
+        ...(routerModel ? { model: routerModel } : {}),
+        messages: [
+          { role: 'system', content: promptSistema },
+          { role: 'user', content: mensaje }
+        ],
+        options: { temperature: 0, num_predict: 256, max_tokens: 256, num_ctx: 4096 }
+      });
+    } catch (errFast) {
+      if (!routerModel) throw errFast;
+      res = await chatCompletion({
+        messages: [
+          { role: 'system', content: promptSistema },
+          { role: 'user', content: mensaje }
+        ],
+        options: { temperature: 0, num_predict: 512, max_tokens: 512, num_ctx: 8192 }
+      });
+    }
 
     const textoClasificacion = res?.message?.content || res?.message?.reasoning || res?.raw?.choices?.[0]?.message?.reasoning || '';
     const clasificacion = parsearClasificacion(textoClasificacion);
