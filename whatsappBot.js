@@ -522,7 +522,7 @@ export async function procesarMensajesEntrantes(sock, { messages, type }, deps =
       if (!msg.message || msg.key.fromMe) return;
 
       const remoteJid = msg.key.remoteJid;
-      if (!remoteJid) return;
+      if (!remoteJid || remoteJid === 'status@broadcast' || remoteJid.endsWith('@broadcast') || remoteJid.endsWith('@newsletter')) return;
 
       await ejecutarEnColaPorJid(remoteJid, async () => {
         do {

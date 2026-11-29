@@ -208,3 +208,19 @@ test('un error dentro de un turno libera siempre el lock para los siguientes men
   const siguiente = await bot.ejecutarEnColaPorJid('test-jid-error@s.whatsapp.net', async () => 'desbloqueado');
   assert.equal(siguiente, 'desbloqueado');
 });
+
+test('procesarMensajesEntrantes ignora estados de WhatsApp (status@broadcast), difusiones y canales', async () => {
+  const enviados = [];
+  const sock = sockSimulado(enviados);
+
+  await bot.procesarMensajesEntrantes(sock, {
+    type: 'notify',
+    messages: [
+      mensajeTexto('status@broadcast', 'ST-1', 'Nuevo estado de prueba'),
+      mensajeTexto('123456@broadcast', 'BC-1', 'Lista difusion'),
+      mensajeTexto('999999@newsletter', 'NL-1', 'Canal de noticias')
+    ]
+  });
+
+  assert.equal(enviados.length, 0);
+});
