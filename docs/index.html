@@ -22,6 +22,9 @@ p{margin:.5em 0}
 .cta:hover{background:var(--ink);color:var(--paper)}
 ul{list-style:none;padding:0;margin:.4em 0}
 li{padding-left:3ch;text-indent:-3ch;margin:.35em 0}
+h3{font:inherit;font-weight:700;margin:1.6em 0 .2em}
+.cost{color:var(--dim)}
+.cost::before{content:"";}
 li::before{content:"-> ";color:var(--sig)}
 </style>
 </head>
@@ -73,7 +76,7 @@ li::before{content:"-> ";color:var(--sig)}
   WhatsApp / REST
         |
         v
-  [ intake ] --> persistent queue
+  [ intake ]
         |
         v
   [ worker: route -> tool loop -> reply ]
@@ -87,17 +90,35 @@ li::before{content:"-> ";color:var(--sig)}
   <li>Hexagonal core: channels, models and storage are swappable.</li>
   <li>Tenant isolation, fail-closed. Unknown tenant: rejected before any model call.</li>
   <li>Tool catalog pruned per request, under 128 tools.</li>
-  <li>Anti-SSRF fetch, phone numbers masked before the model, encrypted backups before every deploy.</li>
+  <li>Socket-level SSRF check in the fetch helper, phone numbers masked before the model, encrypted backups before every deploy.</li>
 </ul>
 
 <h2><span class="sig">##</span> DECISIONS</h2>
-<pre>
- outbox queue      survives socket drops
- tools as MCP      crash stays isolated
- fail-closed       reject, never leak
- local embeddings  no per-query cost
- gated deploys     no green, no release
-</pre>
+<div class="dec">
+<h3>1. PII never leaves unmasked, and fails closed</h3>
+<p>Phones, IDs, IBANs, cards and emails are masked before any text goes to the LLM provider, and restored locally. The token map lives per request.</p>
+<p class="cost">cost: if the masker fails, the call is not sent. No streaming. Availability loses, privacy wins.</p>
+
+<h3>2. Tenants stay shut until isolation is proven</h3>
+<p>Non-owner tenants reach the LLM only if a constant in the code (isolation complete) and a runtime switch are both on. An env var alone cannot open it.</p>
+<p class="cost">cost: slower rollout. Chosen so a prompt can never carry another user's data.</p>
+
+<h3>3. Deploys are gated, locked and backed up</h3>
+<p>Critical tests: all run, 0 failures, 0 skipped (a skip counts as a failure). Full suite: 95% or more. An encrypted snapshot (AES-256-GCM, self-verified) is mandatory before release, one deploy at a time (lock), then a health check.</p>
+<p class="cost">cost: a flaky critical test blocks a release. Accepted on purpose.</p>
+
+<h3>4. Tool catalog cut to under 128 per request</h3>
+<p>The provider caps tools per request, and ~180 exist. An intent router sends only one domain's tools, and the five MCP servers load on demand.</p>
+<p class="cost">cost: a misrouted intent hides the right tool. Mitigated with tool discovery and retry.</p>
+
+<h3>5. Free LLM tier, with a model fallback</h3>
+<p>Groq free tier, no paid provider by decision. On quota or transient errors a router drops to the smaller model and resumes from the failed round without re-running executed tools.</p>
+<p class="cost">cost: 8,000 tokens per minute shared by every call. Quality drops on fallback, and the reply says so.</p>
+
+<h3>6. Durable queue: built, not switched on</h3>
+<p>Intake writes an atomic outbox, then a durable queue feeds the worker. It is behind a flag and off in production for now. The Redis mode never falls back silently to SQLite.</p>
+<p class="cost">cost: no crash-safe intake yet. Activation needs its own reviewed window.</p>
+</div>
 
 <h2><span class="sig">##</span> NEXT <span class="dim">(not live yet, about a week)</span></h2>
 <ul>
