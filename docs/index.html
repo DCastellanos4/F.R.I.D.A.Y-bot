@@ -2,365 +2,198 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>D.A.V.I.S. - ARCHITECTURE SPECIFICATION MANUAL</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>D.A.V.I.S. - a multi-tenant AI agent on WhatsApp</title>
+<style>
+:root{--fg:#1d2433;--muted:#5b6478;--bg:#fbfbfd;--card:#fff;--line:#e3e6ee;--accent:#2f5bea}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--fg);background:var(--bg)}
+main{max-width:860px;margin:0 auto;padding:32px 20px 80px}
+h1{font-size:2.1rem;margin:0 0 .3em}
+h2{font-size:1.35rem;margin:2.2em 0 .6em;padding-top:.4em;border-top:1px solid var(--line)}
+h3{font-size:1.05rem;margin:1.4em 0 .3em}
+p{margin:.6em 0}
+a{color:var(--accent)}
+.lead{font-size:1.15rem;color:var(--muted)}
+.stats{display:flex;gap:12px;flex-wrap:wrap;margin:1.4em 0}
+.stat{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.stat b{display:block;font-size:1.6rem}
+.stat span{color:var(--muted);font-size:.9rem}
+.links a{display:inline-block;margin:0 12px 8px 0;padding:8px 14px;border:1px solid var(--accent);border-radius:8px;text-decoration:none}
+table{border-collapse:collapse;width:100%;margin:.8em 0;font-size:.95rem;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:#f1f3f9}
+pre{background:#10151f;color:#d7deee;padding:16px;border-radius:10px;overflow-x:auto;font-size:.8rem;line-height:1.35}
+code{background:#eef0f6;padding:1px 5px;border-radius:4px;font-size:.9em}
+.tag{display:inline-block;font-size:.75rem;padding:2px 8px;border-radius:99px;background:#fff3d6;color:#7a5200;border:1px solid #f0d48a;vertical-align:middle}
+.note{background:#f1f5ff;border-left:4px solid var(--accent);padding:10px 14px;border-radius:6px}
+footer{margin-top:3em;color:var(--muted);font-size:.9rem}
+</style>
 </head>
 <body>
+<main>
+
+<h1>D.A.V.I.S.</h1>
+<p class="lead">A multi-tenant AI agent that lives in WhatsApp. It reasons with a ReAct-style loop, calls about 180 tools, and keeps every user's data isolated. Built from scratch and running in production on my own server.</p>
+
+<div class="stats">
+  <div class="stat"><b>~180</b><span>tools (162 native + 21 over MCP)</span></div>
+  <div class="stat"><b>5</b><span>MCP micro-servers</span></div>
+  <div class="stat"><b>186</b><span>test files</span></div>
+  <div class="stat"><b>~48k</b><span>lines of code</span></div>
+</div>
+
+<div class="links">
+  <a href="https://github.com/DCastellanos4/F.R.I.D.A.Y-bot">Source code on GitHub</a>
+</div>
+<p class="note">Project name: the repository and this URL still say F.R.I.D.A.Y, the project's first name. The product is D.A.V.I.S. and a new name is on the way.</p>
+
+<h2>What it does for me every day</h2>
+<ul>
+  <li><b>Trains and buses.</b> Asks about my commute and gets real Renfe (GTFS-RT) and Madrid EMT data. The answer is built from the live feed, not guessed by the model, and it says whether a time is scheduled or live.</li>
+  <li><b>Memory.</b> "Remember that..." saves a note. Later questions retrieve it, including paraphrased ones, through a semantic index.</li>
+  <li><b>Messages and reminders.</b> Schedules WhatsApp messages with delivery tracking. It only sends to verified contacts and asks for the number otherwise.</li>
+  <li><b>Expenses by photo.</b> Reads a ticket photo with a local vision model and records the expense only after I confirm.</li>
+  <li><b>Voice.</b> Understands voice notes and can answer with one.</li>
+  <li><b>Explains itself.</b> "How did you reach that answer?" returns the trace of tools it called.</li>
+</ul>
+
+<h2>Try it</h2>
+<p>New users get their own tenant by registering through the bot's WhatsApp number. Each tenant starts on the <code>demo</code> plan with a small daily token quota.</p>
+
+<h2>Shipping next <span class="tag">expected within a week</span></h2>
+<p>These are specified and in development. They are not live yet.</p>
+<ul>
+  <li>Business tenants: white-label reception mode for small shops over WhatsApp.</li>
+  <li>Multi-session conversations per user.</li>
+</ul>
+
+<h2>1. Design principles</h2>
+<p>D.A.V.I.S. is a headless assistant engine. It separates the messaging channels (WhatsApp, REST API) from the reasoning loop and from the infrastructure underneath.</p>
+<table>
+<tr><th>Principle</th><th>What it means</th></tr>
+<tr><td>Port isolation</td><td>Domain logic does not depend on network protocols, sockets or databases.</td></tr>
+<tr><td>Asynchronous intake</td><td>The channel adapter acknowledges a message at once and hands the work to a queue.</td></tr>
+<tr><td>Tenant barrier</td><td>Per-tenant data isolation, fail-closed: an unknown or suspended tenant is rejected before any model call.</td></tr>
+<tr><td>Bounded tool catalog</td><td>Fewer than 128 tools per request, so the model is not overloaded and the provider limit is respected.</td></tr>
+<tr><td>No static secrets</td><td>Configuration comes from environment variables only.</td></tr>
+</table>
+
+<h2>2. Hexagonal architecture</h2>
+<p>The core follows ports and adapters. Inbound ports receive messages from any channel. Outbound ports reach memory, models and tools. Telegram and web adapters are not connected, only the interface is ready.</p>
 <pre>
-================================================================================
-D.A.V.I.S. TECHNICAL ARCHITECTURE MANUAL                                RFC-2026
-Autonomous Cognitive Systems Architecture Specification                Fall 2026
-Standard Distribution                                     Zero-Style Pure ASCII
-================================================================================
+  [INBOUND CHANNELS]                                    [OUTBOUND ADAPTERS]
 
-SYSTEM IDENTIFIER:   D.A.V.I.S. (Digital Autonomous Voice & Intelligence System)
-DOCUMENT PURPOSE:    Architecture Topology, Component Protocols & Decisions (ADRs)
-SECURITY LEVEL:      Public Architectural Domain (Zero Secrets / Zero PII)
-COMPLIANCE:          Strict Zero-Emoji Policy / Fail-Closed Security
-
---------------------------------------------------------------------------------
-TABLE OF CONTENTS
---------------------------------------------------------------------------------
-[1.0] ARCHITECTURAL PHILOSOPHY AND CORE INVARIANTS
-[2.0] HEXAGONAL DOMAIN TOPOLOGY (PORTS AND ADAPTERS)
-[3.0] ASYNCHRONOUS TRANSACTIONAL OUTBOX PIPELINE
-[4.0] MODEL CONTEXT PROTOCOL (MCP) MODULAR MICRO-SERVERS
-[5.0] INDUSTRIAL RAG ENGINE (SECOND BRAIN OVER QDRANT)
-[6.0] MULTITENANCY SAAS AND RATE LIMITING ENGINE
-[7.0] SPECIALIST INFERENCE ROUTING AND CONTEXT BUDGETING
-[8.0] DEFENSIVE SECURITY AND ANTI-SSRF SOCKET ISOLATION
-[9.0] ARCHITECTURAL DECISION RECORDS (ADR-001 TO ADR-008)
-[10.0] QUALITY GATES, CONFORMANCE AND CONTINUOUS DEPLOYMENT
-[11.0] PRODUCTION VPS HOST ENVIRONMENT AND INFRASTRUCTURE TOPOLOGY
-
-================================================================================
-[1.0] ARCHITECTURAL PHILOSOPHY AND CORE INVARIANTS
-================================================================================
-D.A.V.I.S. is engineered as a headless, autonomous 24/7 assistant engine designed
-to decouple complex conversational protocols (such as WhatsApp Multi-Device
-WebSocket interfaces and authenticated REST endpoints) from heavy cognitive
-reasoning loops and infrastructure operations.
-
-Core System Invariants:
-+---+----------------------------+---------------------------------------------+
-| # | Invariant                  | Architectural Guarantee                     |
-+---+----------------------------+---------------------------------------------+
-| 1 | Complete Port Isolation    | Domain logic has zero dependency on network |
-|   |                            | protocols, transport sockets, or databases. |
-| 2 | Asynchronous Reactive Loop | Gateway threads are freed in under 15ms via |
-|   |                            | an atomic outbox queue.                     |
-| 3 | Strict Multitenant Barrier | Complete isolation (AISLAMIENTO_COMPLETO=1) |
-|   |                            | with fail-closed security per tenant.       |
-| 4 | Defensive Determinism      | Tool catalog strictly budgeted below 128    |
-|   |                            | tools to prevent LLM hallucination and drop.|
-| 5 | Zero Secret Exposure       | Configuration adheres strictly to environment|
-|   |                            | variable injection with zero static leaks.  |
-+---+----------------------------+---------------------------------------------+
-
-================================================================================
-[2.0] HEXAGONAL DOMAIN TOPOLOGY (PORTS AND ADAPTERS)
-================================================================================
-The application strictly enforces Alistair Cockburn's Hexagonal Architecture.
-External protocols communicate through Inbound Ports; external services, vector
-databases, and cloud providers are accessed exclusively via Outbound Ports.
-
-+------------------------------------------------------------------------------+
-|                          HEXAGONAL SYSTEM TOPOLOGY                           |
-+------------------------------------------------------------------------------+
-
-  [INBOUND CHANNELS]                                       [OUTBOUND ADAPTERS]
- 
-  +-------------------------+                           +----------------------+
-  | WhatsApp Multi-Device   |                           | Qdrant Vector DB     |
-  | (Baileys WebSocket)     |----+                 +--->| (1024d HNSW Cosine)  |
-  +-------------------------+    |                 |    +----------------------+
-                                 |                 |
-  +-------------------------+    v                 |    +----------------------+
-  | REST API / Webhooks     |--->[InboundPort]     |--->| SQLite WAL Engine    |
-  | (Express / Raw Node)    |    |                 |    | (ACID Relational)    |
-  +-------------------------+    |                 |    +----------------------+
-                                 v                 |
-                   +---------------------------+   |    +----------------------+
-                   |    APPLICATION CORE       |---+--->| Ollama Local SLM     |
-                   |                           |   |    | (bge-m3 / Qwen)      |
-                   | * MessageProcessor        |   |    +----------------------+
-                   | * SpecialistRouter        |   |
-                   | * TenantQuotaEngine       |   |    +----------------------+
-                   | * ToolBudgeter (<128)     |   |--->| Cloud LLM Providers  |
-                   | * AgentExecutionLoop      |   |    | (Groq / OpenAI)      |
-                   +---------------------------+   |    +----------------------+
-                                 |                 |
-                                 v                 |    +----------------------+
-                           [OutboundPort]          |--->| MCP Micro-Servers    |
-                                 |                 |    | (Stdio JSON-RPC 2.0) |
-                                 +-----------------+    +----------------------+
-                                                   |
-                                                   |    +----------------------+
-                                                   +--->| System Infrastructure|
-                                                        | (Docker, WoL, DBK1)  |
-                                                        +----------------------+
-
-================================================================================
-[3.0] ASYNCHRONOUS TRANSACTIONAL OUTBOX PIPELINE
-================================================================================
-To prevent socket disconnects on mobile messaging networks during multi-step
-LLM tool reasoning, D.A.V.I.S. decouples intake from fulfillment.
-
-Pipeline Dataflow:
-
-  Incoming Message Packet (Text or Voice Audio PTT)
-         |
-         v
-  [Socket Intake Guard]
-         |
-         +--> [Continuous Native 'composing' Presence Pulse (Every 4000ms)]
-         |
-         +--> [Atomic Outbox Persistence] (SQLite / Redis Queue)
-                     |
-                     v
-         [Background Worker Pool (ERS)]
-                     |
-                     |--> 1. Pre-LLM PII Sanitization
-                     |--> 2. Specialist Domain Routing
-                     |--> 3. Recursive Tool Loop (Max 5 Rounds with Dedup)
-                     |--> 4. Final Text Normalization & Speech Synthesis
-                     v
-         [Outbound Final Delivery Adapter]
-                     |
-                     +--> Pauses 'composing' Presence (sendPresenceUpdate: paused)
-                     +--> Dispatches Coherent Final Message (Text or PTT Audio)
-
-================================================================================
-[4.0] MODEL CONTEXT PROTOCOL (MCP) MODULAR MICRO-SERVERS
-================================================================================
-Monolithic tool suites bloat system prompts and degrade LLM reasoning. The
-system breaks external capabilities into standalone Model Context Protocol (MCP)
-servers communicating via JSON-RPC 2.0 over standard I/O (stdio).
-
-MCP Server Matrix:
-+----------------+--------------------+----------------------------------------+
-| Server ID      | Protocol Transport | Functional Scope                       |
-+----------------+--------------------+----------------------------------------+
-| mcp-booking    | stdio (JSON-RPC)   | Appointment scheduling, reservation    |
-|                |                    | tables, slot collision prevention.     |
-+----------------+--------------------+----------------------------------------+
-| mcp-devops     | stdio (JSON-RPC)   | Git branching, PR review, Docker health|
-|                |                    | status, network interfaces, telemetry. |
-+----------------+--------------------+----------------------------------------+
-| mcp-finance    | stdio (JSON-RPC)   | Ledger entries, subscription tracking, |
-|                |                    | receipt OCR, categorical budgeting.    |
-+----------------+--------------------+----------------------------------------+
-| mcp-lifestyle  | stdio (JSON-RPC)   | Habit trackers, grocery lists, Madrid  |
-|                |                    | EMT bus arrivals, Renfe train feeds.   |
-+----------------+--------------------+----------------------------------------+
-| mcp-media      | stdio (JSON-RPC)   | Media downloads (yt-dlp ladder), voice |
-|                |                    | transcription bridging, audio metadata.|
-+----------------+--------------------+----------------------------------------+
-
-Execution Safeguards:
-  - Process Isolation: Each server runs in an unprivileged child process.
-  - Buffer Bounds: Standard input/output buffers capped at 1MB to prevent OOM.
-  - Hard Timeouts: Invocations kill processes exceeding 30s execution window.
-
-================================================================================
-[5.0] INDUSTRIAL RAG ENGINE (SECOND BRAIN OVER QDRANT)
-================================================================================
-Requirement RF-03 delivers dense semantic vector retrieval over Markdown
-notes and long-term memory records.
-
-RAG Subsystem Topology:
-
-  [Markdown Notes Corpus] (data/notes/*.md)
-         |
-         v
-  [qdrantSecondBrainService.js]
-         |
-         |--> Header-Aware Chunking (#, ##, ###) and Paragraph Slicing
-         |--> Metadata Attachment: { tenant_id, file, tag, chunk_index, timestamp }
-         v
-  [Ollama Embeddings Service]
-         |
-         |--> Model: 'bge-m3' (1024-dimensional dense embeddings)
-         v
-  [Qdrant Vector Database]
-         |
-         |--> Collection: 'davis_memorias_propietario'
-         |--> Distance: Cosine Metric
-         |--> Index: HNSW (m=16, ef_construct=100) with On-Disk SSD storage
-         v
-  [Hybrid Search & Graceful Fallback]
-         |
-         +--> Success: Merges Vector Matches with Reciprocal Rank Fusion.
-         +--> Network Error / Timeout: Falls back gracefully to lexical search.
-
-================================================================================
-[6.0] MULTITENANCY SAAS AND RATE LIMITING ENGINE
-================================================================================
-Multi-business and multi-user hosting is isolated via the core switch:
-AISLAMIENTO_COMPLETO = true.
-
-Tenant Plan Hierarchy:
-+-------------+--------------------+-------------------+-----------------------+
-| Plan Tier   | Daily Token Quota  | Rate Limit (RPM)  | Execution Privileges  |
-+-------------+--------------------+-------------------+-----------------------+
-| demo        | 15,000 tokens/day  |  5 requests/min   | Strict Tenant Scope   |
-| cliente     | 100,000 tokens/day | 15 requests/min   | Standard Tenant Suite |
-| staff       | 500,000 tokens/day | 60 requests/min   | Extended Business     |
-| propietario | Unlimited          | Unlimited         | Full Host & DevOps    |
-+-------------+--------------------+-------------------+-----------------------+
-
-Isolation Mechanics:
-  1. Fail-Closed Ingress: Unknown or suspended tenants are rejected at ingress
-     without consuming LLM inference or GPU cycles.
-  2. Storage Sandboxing: File assets, SQLite entries, and vector payloads are
-     partitioned under `data/tenants/<tenantId>/` with traversal checks.
-  3. Sanitized Denial Responses: Rejection messages are strictly sanitized to
-     prevent exposing underlying database structures or host topology.
-
-================================================================================
-[7.0] SPECIALIST INFERENCE ROUTING AND CONTEXT BUDGETING
-================================================================================
-To prevent token budget exhaustion and LLM attention dilution, tool catalogs are
-pruned dynamically before invoking the inference engine.
-
-Routing Hierarchy:
-
-  Incoming Query
-        |
-        v
-  [1. Deterministic Matcher]
-        |--> Fast-path regex dispatches deterministic tools without LLM latency.
-        v
-  [2. Specialist Intent Classifier]
-        |--> Matches query into intent domains:
-        |    { carrera, estudio, devtools, ops, finanzas, transporte, ... }
-        v
-  [3. Catalog Pruning & Budget Gate]
-        |--> Selects ONLY relevant domain tools.
-        |--> Hard cap enforced: Catalog strictly maintained below 128 tools.
-        v
-  [4. Autonomous Tool Execution Loop]
-        |--> Max 5 iteration rounds with parameter deduplication protection.
-        |--> Forced final synthesis round guarantees plain text answer.
-
-================================================================================
-[8.0] DEFENSIVE SECURITY AND ANTI-SSRF SOCKET ISOLATION
-================================================================================
-Privileged operations and network fetches are guarded by automated boundaries:
-
-1. Anti-SSRF SafeFetch Architecture (src/services/safeFetch.js):
-   - Socket DNS Pinning: Validates target IP address during socket creation.
-   - Private Range Denial: Blocks IPv4 ranges (10.0.0.0/8, 172.16.0.0/12,
-     192.168.0.0/16, 127.0.0.0/8, 169.254.0.0/16) and IPv6 loopbacks.
-   - Dual-Format Resolver: Supports Node 20+ `{ all: true }` record formats.
-
-2. Two-Factor OTP Human Authorization:
-   - High-privilege shell execution (`execute_bash_command`) requires human OTP
-     approval delivered via WhatsApp before running.
-
-3. Authenticated Snapshots:
-   - System state is preserved prior to deployment using authenticated
-     AES-256-GCM encrypted snapshots (DBK1 format) with 0600 file permissions.
-
-================================================================================
-[9.0] ARCHITECTURAL DECISION RECORDS (ADR-001 TO ADR-008)
-================================================================================
-
-[ADR-001] Hexagonal Ports & Adapters Architecture
-  - Decision: Segregate application core from external libraries via ports.
-  - Rationale: Enables 100% offline unit testing and headless provider swapping.
-
-[ADR-002] Asynchronous Outbox Pipeline for Messaging
-  - Decision: Decouple socket ACK from LLM chain via persistent outbox.
-  - Rationale: Eliminates Baileys socket disconnections during multi-step reasoning.
-
-[ADR-003] Stdio-Based Model Context Protocol (MCP) Modularization
-  - Decision: Segment tool monolith into isolated JSON-RPC stdio processes.
-  - Rationale: Isolates memory leaks, enforces buffer bounds, prevents crash cascades.
-
-[ADR-004] Dense Vector Retrieval over Qdrant and bge-m3
-  - Decision: Deploy Qdrant in loopback with local bge-m3 embeddings.
-  - Rationale: Low memory footprint on ARM64 host, native tenant-filtered HNSW.
-
-[ADR-005] Complete Multitenancy (AISLAMIENTO_COMPLETO = true)
-  - Decision: Enforce fail-closed tenancy boundaries and sliding-window RPM.
-  - Rationale: Permits commercial SaaS distribution without cross-tenant data leaks.
-
-[ADR-006] Dynamic Tool Catalog Pruning Below 128 Tools
-  - Decision: Filter tools dynamically based on specialist intent classification.
-  - Rationale: Prevents provider token limit errors and eliminates hallucinations.
-
-[ADR-007] Socket-Level Anti-SSRF Validation
-  - Decision: Inspect IP addresses inside socket DNS lookup callbacks.
-  - Rationale: Defeats DNS rebinding attacks and protects cloud metadata APIs.
-
-[ADR-008] Non-Reversible Deployment Gate with flock Timeout
-  - Decision: Enforce `flock -w 300` and automated quality gates on deployment.
-  - Rationale: Prevents deployment race conditions and stops broken code from
-    reaching production.
-
-================================================================================
-[10.0] QUALITY GATES, CONFORMANCE AND CONTINUOUS DEPLOYMENT
-================================================================================
-Automated pipeline guarantees zero regressions across 145 test suites:
-
-+----------------------------+-------------------------------------------------+
-| Verification Stage         | Gate Requirement and Criteria                   |
-+----------------------------+-------------------------------------------------+
-| Static Emoji Audit         | 0 emojis allowed across codebase, tests, docs.  |
-| Critical Battery Test      | 100% passing required (Zero failures permitted).|
-| Global Test Suite          | Minimum 95% pass rate across 145 suites.        |
-| Pre-Deploy State Snapshot  | AES-256-GCM DBK1 encrypted archive created.     |
-| Process Health Window      | 75-second post-cut stability window in PM2.     |
-| Multi-Release Retention    | Exactly 3 most recent releases preserved.       |
-+----------------------------+-------------------------------------------------+
-
-================================================================================
-[11.0] PRODUCTION VPS HOST ENVIRONMENT AND INFRASTRUCTURE TOPOLOGY
-================================================================================
-Beyond the application codebase, D.A.V.I.S. is deeply coupled to a dedicated,
-hardened Linux host environment running on Oracle Cloud Infrastructure (OCI).
-
-Host Infrastructure Matrix:
-+---------------------+-------------------+------------------------------------+
-| Subsystem Layer     | Technology Stack  | Configuration Specification        |
-+---------------------+-------------------+------------------------------------+
-| Compute Platform    | OCI Ampere A1     | 4 vCPU ARM64 (Neoverse-N1), 24GB   |
-|                     |                   | RAM, Ubuntu 22.04 LTS aarch64.     |
-+---------------------+-------------------+------------------------------------+
-| Process Supervision | PM2 v5.x          | Dual fork apps (jarvis-api:3000,   |
-|                     |                   | jarvis-whatsapp), log rotation.    |
-+---------------------+-------------------+------------------------------------+
-| Vector Database     | Qdrant v1.20      | Docker container on 127.0.0.1:6333 |
-|                     |                   | On-disk HNSW index, SSD persistence|
-+---------------------+-------------------+------------------------------------+
-| Local Embedding/SLM | Ollama v0.5+      | Systemd daemon on 127.0.0.1:11434  |
-|                     |                   | Model: bge-m3:latest (1024d).      |
-+---------------------+-------------------+------------------------------------+
-| Audio Transcription | whisper.cpp       | Native AArch64 C++ binary NEON     |
-|                     |                   | Local PTT WhatsApp voice to text.  |
-+---------------------+-------------------+------------------------------------+
-| Voice Synthesis     | edge-tts / ffmpeg | Native OGG Opus PTT voice notes    |
-|                     |                   | with automatic sample conversion.  |
-+---------------------+-------------------+------------------------------------+
-| Media & Automation  | yt-dlp            | Multi-tier ladder capped at 16MB   |
-|                     | Playwright        | Headless Chromium for web scrapes. |
-+---------------------+-------------------+------------------------------------+
-| Persistence Layer   | SQLite 3 (WAL)    | ACID transactional state in WAL    |
-|                     | Redis Server      | Loopback queue at 127.0.0.1:6389.  |
-+---------------------+-------------------+------------------------------------+
-| State Cryptography  | OpenSSL AES-GCM   | Pre-deploy DBK1 snapshots in       |
-|                     |                   | /home/ubuntu/backups/ (mode 0600). |
-+---------------------+-------------------+------------------------------------+
-
-Loopback Network Topology:
-  All internal daemons (Qdrant 6333, Ollama 11434, Redis 6389, API 3000) bind
-  strictly to 127.0.0.1. Zero inbound service ports are open to the public
-  Internet. External ingress occurs solely through outbound Baileys WebSocket
-  tunnels to WhatsApp servers and authenticated GitHub Actions webhooks.
-
-================================================================================
-END OF SPECIFICATION - D.A.V.I.S. AUTONOMOUS SYSTEMS - ALL RIGHTS RESERVED
-================================================================================
+  +-------------------------+                        +----------------------+
+  | WhatsApp (Baileys)      |----+              +--->| Qdrant vector DB     |
+  +-------------------------+    |              |    +----------------------+
+                                 v              |
+  +-------------------------+  [InboundPort]    |    +----------------------+
+  | REST API                |--->|              |--->| SQLite (WAL)         |
+  +-------------------------+    v              |    +----------------------+
+                     +---------------------------+
+                     |     APPLICATION CORE      |    +----------------------+
+                     | MessageProcessor          |--->| Local models (Ollama)|
+                     | SpecialistRouter          |    +----------------------+
+                     | TenantQuotaEngine         |
+                     | ToolBudgeter (&lt;128)        |    +----------------------+
+                     | AgentExecutionLoop        |--->| Cloud LLM (Groq)     |
+                     +---------------------------+    +----------------------+
+                                 |
+                           [OutboundPort]             +----------------------+
+                                 +------------------->| MCP micro-servers    |
+                                                      +----------------------+
 </pre>
+
+<h2>3. Asynchronous pipeline</h2>
+<p>Multi-step tool reasoning can take longer than a mobile messaging socket tolerates. So intake and fulfillment are separate: the message is stored in a queue (SQLite, with Redis as the job queue), a worker runs the agent, and the final reply goes out through the delivery adapter. A typing indicator stays on while the worker runs.</p>
+<pre>
+  incoming message (text or voice note)
+      |
+      v
+  [intake guard] --> typing indicator
+      |
+      v
+  [persistent queue] --> [worker pool]
+                            1. strip personal data before the model call
+                            2. route to a specialist domain
+                            3. tool loop (max 5 rounds, duplicate-call protection)
+                            4. final text, or voice synthesis
+                            |
+                            v
+                     [delivery adapter] --> reply
+</pre>
+
+<h2>4. Tools over MCP</h2>
+<p>One large tool list bloats the prompt and degrades reasoning. Tools are split into standalone Model Context Protocol servers (JSON-RPC 2.0 over stdio) that load by user intent.</p>
+<table>
+<tr><th>Server</th><th>Scope</th></tr>
+<tr><td>booking</td><td>Appointments, reservations, slot collision checks.</td></tr>
+<tr><td>devops</td><td>Git, pull request review, container health, telemetry.</td></tr>
+<tr><td>finance</td><td>Ledger, subscriptions, receipts, budgets.</td></tr>
+<tr><td>lifestyle</td><td>Habits, groceries, EMT buses, Renfe trains.</td></tr>
+<tr><td>media</td><td>Media downloads, voice transcription, audio metadata.</td></tr>
+</table>
+<p>Each server runs as an unprivileged child process, with capped I/O buffers and a 30 s timeout per call.</p>
+
+<h2>5. Memory and retrieval</h2>
+<p>Notes and long-term memories are chunked by Markdown heading, embedded locally with <code>bge-m3</code> (1024 dimensions) and stored in Qdrant with tenant metadata. Search merges vector and lexical results, and falls back to lexical search if the vector store is unavailable.</p>
+
+<h2>6. Multi-tenancy</h2>
+<table>
+<tr><th>Plan</th><th>Daily tokens</th><th>Requests / min</th><th>Scope</th></tr>
+<tr><td>demo</td><td>15,000</td><td>5</td><td>Own tenant only</td></tr>
+<tr><td>cliente</td><td>100,000</td><td>15</td><td>Standard tools</td></tr>
+<tr><td>staff</td><td>500,000</td><td>60</td><td>Extended business tools</td></tr>
+<tr><td>propietario</td><td>Unlimited</td><td>Unlimited</td><td>Owner, including host tools</td></tr>
+</table>
+<ul>
+  <li><b>Fail-closed ingress.</b> Unknown or suspended tenants are rejected before the model is called.</li>
+  <li><b>Storage isolation.</b> Files, database rows and vectors are partitioned per tenant, with path traversal checks.</li>
+  <li><b>Role-based permissions</b> with deny by default, per-tenant token quotas and an audit trail.</li>
+  <li><b>Sanitized errors.</b> Denials do not expose internal structure.</li>
+</ul>
+
+<h2>7. Routing and context budget</h2>
+<p>Before each model call, the tool catalog is cut down. A deterministic matcher handles obvious requests without the model. Otherwise an intent classifier picks a domain (career, study, devtools, ops, finance, transport, ...) and only that domain's tools are sent, always under the 128 limit. If the main model hits its quota, a router falls back to a smaller model and resumes from the failed round without re-running tools that already executed.</p>
+
+<h2>8. Security</h2>
+<ul>
+  <li><b>Anti-SSRF fetch.</b> The target IP is validated at socket creation, which defeats DNS rebinding. Private, loopback and link-local ranges are blocked.</li>
+  <li><b>Human approval for shell access.</b> High-privilege commands need a one-time code sent over WhatsApp.</li>
+  <li><b>Encrypted snapshots.</b> State is backed up with authenticated AES-256-GCM encryption before every deploy.</li>
+  <li><b>Phone number masking.</b> Numbers are masked before text reaches the model provider and restored before sending.</li>
+</ul>
+
+<h2>9. Architecture decisions</h2>
+<p>The trade-offs behind the design, in short.</p>
+<table>
+<tr><th>Decision</th><th>Why</th></tr>
+<tr><td>Hexagonal ports and adapters</td><td>The core can be tested offline and models or channels can be swapped without touching it.</td></tr>
+<tr><td>Persistent outbox between intake and the agent</td><td>Stops socket disconnects during long multi-step reasoning.</td></tr>
+<tr><td>Tools in separate MCP processes</td><td>A leak or crash in one tool server cannot take down the rest.</td></tr>
+<tr><td>Qdrant with local <code>bge-m3</code> embeddings</td><td>Small memory footprint on an ARM server, no per-query embedding cost.</td></tr>
+<tr><td>Fail-closed tenancy</td><td>Safer to reject a legitimate request than to leak between tenants.</td></tr>
+<tr><td>Dynamic catalog pruning below 128 tools</td><td>Avoids provider limit errors and fewer wrong tool calls.</td></tr>
+<tr><td>Socket-level SSRF validation</td><td>Checking only the URL is not enough against DNS rebinding.</td></tr>
+<tr><td>Locked, gated deploys</td><td>No concurrent deploys, and broken code does not reach production.</td></tr>
+</table>
+
+<h2>10. Quality gates and deployment</h2>
+<table>
+<tr><th>Stage</th><th>Requirement</th></tr>
+<tr><td>Critical test battery</td><td>100% executed, zero failures, zero skipped.</td></tr>
+<tr><td>Full test suite</td><td>At least 95% executed across the 186 test files.</td></tr>
+<tr><td>Pre-deploy snapshot</td><td>Encrypted backup created and verified.</td></tr>
+<tr><td>Health window</td><td>Process stability checked after each release.</td></tr>
+<tr><td>Rollback</td><td>The most recent releases are kept.</td></tr>
+</table>
+<p>Tests run on every pull request. A merge to the main branch deploys automatically if the gates pass.</p>
+
+<h2>11. Hosting</h2>
+<p>D.A.V.I.S. runs on a single ARM64 cloud VM under a process supervisor. The API, the vector store, the local model server and the queue listen on the loopback interface only, and the VM accepts no inbound service traffic from the internet. Traffic comes in through an outbound WhatsApp connection and signed deployment webhooks.</p>
+
+<footer>Architecture overview of D.A.V.I.S. by David Castellanos. It contains no credentials, addresses or personal data.</footer>
+</main>
 </body>
 </html>
