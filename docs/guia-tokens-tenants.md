@@ -201,7 +201,7 @@ Todas se gestionan en `src/services/hogarService.js` y solo estan disponibles pa
   2. En **Tokens de acceso de larga duracion**, pulsa **Crear token**, asignale un nombre (p. ej. `DAVIS`) y copia el token generado.
   3. Configura en `.env`:
      ```env
-     DAVIS_HA_URL=http://192.168.1.50:8123
+     DAVIS_HA_URL=http://<lan-address>:8123
      DAVIS_HA_TOKEN=...
      ```
 - **Wake-on-LAN (`DAVIS_WOL_MAC`, opcional `DAVIS_WOL_BROADCAST`)**:

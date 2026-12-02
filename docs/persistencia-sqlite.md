@@ -17,7 +17,7 @@ Por defecto todo sigue en JSON. Para activar SQLite:
 
 ```
 DAVIS_PERSISTENCE=sqlite
-DAVIS_SQLITE_PATH=/home/ubuntu/jarvis-estado/data/jarvis.db   # opcional; por defecto DATA_DIR/jarvis.db
+DAVIS_SQLITE_PATH=<server-path>   # opcional; por defecto DATA_DIR/jarvis.db
 ```
 
 El arranque aplica las migraciones pendientes y, si la base esta vacia,

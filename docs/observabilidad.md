@@ -24,7 +24,7 @@
 
 ## Topologia (preflight VPS: aarch64, sin Docker previo, firewall restrictivo)
 
-Red bridge DEDICADA con subred fija (172.30.50.0/24). NINGUN servicio usa
+Red bridge DEDICADA con subred fija (<internal-subnet>). NINGUN servicio usa
 host network (con host network todos los listeners del contenedor quedan
 expuestos y no hereda la seguridad del port mapping). Los unicos puertos
 publicados al host van bindeados a 127.0.0.1; los demas listeners de
@@ -39,8 +39,8 @@ Grafana). Revisar estas versiones antes de futuras activaciones.
 
 | Puerto host | Servicio | Publicacion |
 | --- | --- | --- |
-| 9464 | /metrics jarvis-whatsapp (el agente) | 172.30.50.1 (gateway del bridge) |
-| 9465 | /metrics jarvis-api | 172.30.50.1 (gateway del bridge) |
+| 9464 | /metrics jarvis-whatsapp (el agente) | <internal-gateway> (gateway del bridge) |
+| 9465 | /metrics jarvis-api | <internal-gateway> (gateway del bridge) |
 | 4318 | OTLP HTTP (Jaeger) | 127.0.0.1 via port mapping |
 | 16686 | Jaeger UI | 127.0.0.1 via port mapping |
 | 3001 | Grafana | 127.0.0.1 via port mapping (3000 lo ocupa la API) |
@@ -48,16 +48,16 @@ Grafana). Revisar estas versiones antes de futuras activaciones.
 
 Reconciliacion de conectividad: un listener bindeado a 127.0.0.1 en el
 host NO es alcanzable desde un contenedor (el bridge entra por otra
-interfaz; `host.docker.internal` resuelve a 172.30.50.1, no a loopback).
+interfaz; `host.docker.internal` resuelve a <internal-gateway>, no a loopback).
 Por eso el bot bindea sus listeners de metricas a la IP GATEWAY del bridge
-(`DAVIS_METRICS_HOST=172.30.50.1`), NUNCA 0.0.0.0 indiscriminado. Matiz
+(`DAVIS_METRICS_HOST=<internal-gateway>`), NUNCA 0.0.0.0 indiscriminado. Matiz
 honesto: bindear a la IP del bridge no garantiza por si solo que solo la
 subred acceda; la restriccion real la aportan el firewall restrictivo del
 VPS (sin apertura externa) mas la whitelist CIDR estricta
-`DAVIS_METRICS_REDES_PERMITIDAS=172.30.50.0/24` en `jarvis-estado/.env`.
-El scrape usa la IP EXPLICITA 172.30.50.1 (prometheus.yml): no
+`DAVIS_METRICS_REDES_PERMITIDAS=<internal-subnet>` en `jarvis-estado/.env`.
+El scrape usa la IP EXPLICITA <internal-gateway> (prometheus.yml): no
 host.docker.internal, cuyo host-gateway resuelve al bridge POR DEFECTO
-(172.17.0.1), no al de esta red. La auth del API no se debilita: /metrics no pide
+(<default-docker-gateway>), no al de esta red. La auth del API no se debilita: /metrics no pide
 token y se protege por origen; el fail-closed 503 del resto del API esta
 intacto y la ruta /metrics va antes del gate API_TOKEN, deliberado. La
 ruta /metrics del puerto 3000 sigue siendo solo localhost (no la scrapea
@@ -66,7 +66,7 @@ Orden de arranque: primero `docker compose up -d` (crea la red y su
 gateway), despues el reinicio pm2; si el bridge no existe al bindear, el
 listener falla RUIDOSO (console.error + estado.error) y el bot sigue.
 
-Acceso a UIs por tunel SSH: `ssh -L 3001:127.0.0.1:3001 -L 16686:127.0.0.1:16686 vps`.
+Acceso a UIs por tunel SSH: `ssh <port-forwards> <server>`.
 
 ## Privacidad (regla dura, con pruebas)
 
@@ -104,18 +104,18 @@ algo explicitamente habilitado.
    binario Jaeger arm64, mismos puertos loopback).
 3. Bot en `jarvis-estado/.env` y reinicio pm2 de ambos con `--update-env`:
    - `DAVIS_OTEL_ENABLED=true`
-   - `DAVIS_METRICS_HOST=172.30.50.1` (gateway del bridge; def: 127.0.0.1)
-   - `DAVIS_METRICS_REDES_PERMITIDAS=172.30.50.0/24`
+   - `DAVIS_METRICS_HOST=<internal-gateway>` (gateway del bridge; def: 127.0.0.1)
+   - `DAVIS_METRICS_REDES_PERMITIDAS=<internal-subnet>`
    - `DAVIS_OTEL_ENDPOINT` (def: `http://127.0.0.1:4318/v1/traces`)
    - `DAVIS_METRICS_PUERTO_WS` (def: 9464) / `DAVIS_METRICS_PUERTO_API` (def: 9465)
    - `DAVIS_METRICS_ENABLED` (def: sigue a `DAVIS_OTEL_ENABLED`)
 4. Verificacion post-despliegue (obligatoria antes de cerrar):
    - Consulta de metricas DESDE UN CONTENEDOR de la red del stack (nunca
      desde la LAN): `docker exec davis-prometheus wget -qO-
-     172.30.50.1:9464/metrics` (y :9465) devuelve HELP/TYPE.
+     <internal-gateway>:9464/metrics` (y :9465) devuelve HELP/TYPE.
      OJO: un curl desde el HOST del VPS recibe 403 aunque el TCP conecte:
      el kernel origina con la IP principal del VPS (VCN), que NO esta en la
-     allowlist 172.30.50.0/24. Es el comportamiento disenado; NO ampliar la
+     allowlist <internal-subnet>. Es el comportamiento disenado; NO ampliar la
      allowlist a la LAN para "arreglarlo".
    - `curl 127.0.0.1:9464/metrics` NO responde (bind solo al gateway).
    - Desde fuera del VPS, esos puertos NO responden (firewall + loopback).
@@ -123,12 +123,12 @@ algo explicitamente habilitado.
 ### 5. Firewall (regla necesaria, verificada en produccion)
 
 El firewall del VPS es restrictivo. Los exporters del bot escuchan en
-172.30.50.1 (la IP del host en el bridge), asi que los contenedores de
+<internal-gateway> (la IP del host en el bridge), asi que los contenedores de
 Prometheus entran por la interfaz del bridge: hay que PERMITIR ese trafico
 antes de la regla REJECT/DROP general de INPUT:
 
     # iptables (persistir con netfilter-persistent o el mecanismo del VPS)
-    iptables -I INPUT -i br-<id_bridge_davis> -s 172.30.50.0/24 \
+    iptables -I INPUT -i br-<id_bridge_davis> -s <internal-subnet> \
       -p tcp -m multiport --dports 9464,9465 -j ACCEPT
 
   - El nombre de la interfaz sale de `docker network inspect` (br-<id>).
@@ -145,9 +145,9 @@ antes de la regla REJECT/DROP general de INPUT:
   Causas tipicas: stack caido, endpoint 4318 no alcanzable, deps sin instalar
   (npm ci tras pull).
 - Scrape DOWN en Prometheus: revisar (1) listeners del bot (`ss -tlnp | grep
-  946[45]` deben estar en 172.30.50.1), (2) regla de firewall de la seccion 5,
-  (3) que el .env de produccion tiene DAVIS_METRICS_HOST=172.30.50.1 y
-  DAVIS_METRICS_REDES_PERMITIDAS=172.30.50.0/24, y reiniciar con
+  946[45]` deben estar en <internal-gateway>), (2) regla de firewall de la seccion 5,
+  (3) que el .env de produccion tiene DAVIS_METRICS_HOST=<internal-gateway> y
+  DAVIS_METRICS_REDES_PERMITIDAS=<internal-subnet>, y reiniciar con
   `pm2 restart <proceso> --update-env`.
 - Trazas con service.name "unknown_service:node": la version del codigo no
   fija el resource; actualizar a la version que incluye el nombre por
@@ -158,7 +158,7 @@ antes de la regla REJECT/DROP general de INPUT:
   real. No cerrar la verificacion con paneles vacios.
 
    - `ss -tlnp` en el VPS: NINGUN listener de Jaeger/Prometheus/Grafana en
-     0.0.0.0 (solo 127.0.0.1). Los listeners del bot en 172.30.50.1, no en
+     0.0.0.0 (solo 127.0.0.1). Los listeners del bot en <internal-gateway>, no en
      0.0.0.0.
    - Un mensaje real de prueba deja un trace en Jaeger con spans
      `mensaje_entrante → consulta → llm_call → tool → db_write` y un solo

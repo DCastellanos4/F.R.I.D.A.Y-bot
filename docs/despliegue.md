@@ -36,11 +36,11 @@ El sistema opera en una instancia Always Free de OCI con arquitectura ARM64:
    - Playwright Chromium Headless: Captura web, navegacion determinista y lectura de noticias sin JavaScript en cliente.
 
 6. **Base de Datos y Colas (SQLite WAL & Redis)**:
-   - Base de datos relacional: `/home/ubuntu/jarvis-estado/data/jarvis.db` (SQLite 3 con WAL activo y transacciones ACID).
+   - Base de datos relacional: `<server-path>` (SQLite 3 con WAL activo y transacciones ACID).
    - Cola de mensajes y outbox: Redis en loopback `127.0.0.1:6389` con autenticacion estricta y base SQLite `ers_pipeline.db`.
 
 7. **Almacenamiento Cifrado y Backups**:
-   - Directorio: `/home/ubuntu/backups/`.
+   - Directorio: `<server-path>`.
    - Formato DBK1: Archivos tar cifrados con AES-256-GCM y permisos forzados a `0600`. Se generan automaticamente antes de cada corte de despliegue.
 
 ---
@@ -54,7 +54,7 @@ Push a `main` dispara el workflow de GitHub Actions (`.github/workflows/ci-cd.ym
 2. **Bateria Critica**: 100% de tests criticos ejecutados con 0 fallos y 0 omitidos.
 3. **Suite Completa**: Al menos el 95% de las 145 suites de prueba superadas.
 4. **Despliegue Atómico por SSH**:
-   - Bloqueo exclusivo: `flock -w 300 /home/ubuntu/.deploy.lock` (espera ordenada de hasta 5 minutos, eliminando condiciones de carrera).
+   - Bloqueo exclusivo: `flock -w 300 <server-path>` (espera ordenada de hasta 5 minutos, eliminando condiciones de carrera).
    - Sanitizacion CRLF: Eliminacion automatica de saltos de linea Windows antes de ejecutar bash.
    - Release Aislada: Worktree de Git en `~/releases/<timestamp>-<sha>` enlazando el estado compartido `~/jarvis-estado`.
    - Snapshot Pre-Corte: Writers detenidos acotadamente (`quiesce`), snapshot DBK1 verificado.
