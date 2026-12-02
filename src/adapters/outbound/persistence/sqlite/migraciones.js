@@ -560,6 +560,25 @@ export const MIGRACIONES = [
         PRIMARY KEY (tenant_id, provider)
       );
     `
+  },
+  {
+    version: 18,
+    nombre: '018_tenant_business_profiles',
+    sql: `
+      CREATE TABLE IF NOT EXISTS tenant_business_profiles (
+        tenant_id TEXT PRIMARY KEY,
+        nombre_comercio TEXT NOT NULL DEFAULT '',
+        sector TEXT NOT NULL DEFAULT '',
+        ubicacion TEXT NOT NULL DEFAULT '',
+        horario_texto TEXT NOT NULL DEFAULT '',
+        hora_inicio_laboral INTEGER NOT NULL DEFAULT 9,
+        hora_fin_laboral INTEGER NOT NULL DEFAULT 20,
+        servicios_json TEXT NOT NULL DEFAULT '[]',
+        instrucciones_extra TEXT NOT NULL DEFAULT '',
+        notificar_dueno_reservas INTEGER NOT NULL DEFAULT 1,
+        actualizado_en TEXT NOT NULL
+      );
+    `
   }
 ];
 

@@ -39,6 +39,7 @@ import { registrarStoreKnowledgeGraphPorDefecto } from '../services/graphMemoryS
 import { registrarStoreProceduralPorDefecto } from '../services/proceduralMemoryService.js';
 import { registrarStoreRutinasPorDefecto } from '../services/habitPatternPredictorService.js';
 import { registrarStoreOAuthPorDefecto } from '../services/tenantOAuthService.js';
+import { registrarStoreBusinessProfilePorDefecto } from '../services/businessProfileService.js';
 import { crearPersistenciaSqlite } from '../adapters/outbound/persistence/sqlite/persistenciaSqlite.js';
 import { crearSqliteMemoryRepository } from '../adapters/outbound/persistence/sqlite/sqliteMemoryRepository.js';
 import { crearSqliteMemoryStore } from '../adapters/outbound/persistence/sqlite/sqliteMemoryStore.js';
@@ -104,6 +105,7 @@ function crearPersistenciaActiva(overrides) {
   registrarStoreProceduralPorDefecto(persistencia.proceduralStore);
   registrarStoreRutinasPorDefecto(persistencia.routineStore);
   registrarStoreOAuthPorDefecto(persistencia.oauthTokenStore);
+  registrarStoreBusinessProfilePorDefecto(persistencia.businessProfileStore);
   try {
     const rutaContactos = path.join(DATA_DIR, 'contactos.json');
     importarContactosDesdeJson(rutaContactos);

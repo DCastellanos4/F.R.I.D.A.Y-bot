@@ -78,8 +78,8 @@ export const CLASIFICACION_HERRAMIENTAS = Object.freeze({
     'listar_correos', 'leer_correo', 'resumir_correos_urgentes', 'crear_borrador_correo'
   ],
   datos_tenant: [
-    'conectar_google', 'consultar_eventos', 'crear_evento', 'modificar_evento', 'cancelar_evento',
-    'buscar_huecos_libres', 'listar_calendarios',
+    'conectar_google', 'listar_calendarios', 'consultar_eventos', 'buscar_huecos_libres', 'crear_evento', 'modificar_evento', 'cancelar_evento',
+    'configurar_ficha_comercio', 'consultar_ficha_comercio',
     'guardar_memoria', 'buscar_memoria', 'listar_memorias', 'olvidar_memoria', 'buscar_recuerdo_semantico',
     'guardar_regla_procedural', 'listar_reglas_procedurales', 'eliminar_regla_procedural',
     'consultar_rutinas_aprendidas',
@@ -115,7 +115,14 @@ export const HERRAMIENTAS_COMERCIO_CALENDARIO = Object.freeze([
   'modificar_evento',
   'cancelar_evento',
   'buscar_huecos_libres',
-  'listar_calendarios'
+  'listar_calendarios',
+  'configurar_ficha_comercio',
+  'consultar_ficha_comercio'
+]);
+
+export const HERRAMIENTAS_CLIENTE_FINAL = Object.freeze([
+  'buscar_huecos_libres',
+  'crear_evento'
 ]);
 
 export function claseDeHerramienta(nombre) {
@@ -148,6 +155,12 @@ export function puedeEjecutarHerramienta({
   }
   if (!esTenantIdValido(tenantId)) return { permitido: false, motivo: 'tenant_invalido' };
   const rol = typeof rolDe === 'function' ? rolDe(tenantId) : null;
+  if (rol === 'cliente_final') {
+    if (typeof herramienta !== 'string' || !herramienta) return { permitido: false, motivo: 'herramienta_invalida' };
+    return HERRAMIENTAS_CLIENTE_FINAL.includes(herramienta)
+      ? { permitido: true, motivo: 'cliente_final' }
+      : { permitido: false, motivo: 'solo_cliente_final' };
+  }
   if (rol !== 'usuario') return { permitido: false, motivo: 'tenant_desconocido' };
   if (typeof herramienta !== 'string' || !herramienta) return { permitido: false, motivo: 'herramienta_invalida' };
   if (catalogo && !catalogo.has(herramienta)) return { permitido: false, motivo: 'herramienta_desconocida' };

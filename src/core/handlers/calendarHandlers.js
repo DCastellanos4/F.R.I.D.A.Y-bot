@@ -13,6 +13,7 @@ import {
   listarCalendarios
 } from '../../services/calendarService.js';
 import { obtenerRefreshTokenTenant, generarEnlaceGoogleOAuth, estadoConexionGoogleTenant, PROVIDERS_GOOGLE } from '../../services/tenantOAuthService.js';
+import { guardarFichaComercio, obtenerFichaComercio, formatearFichaParaPrompt } from '../../services/businessProfileService.js';
 
 export function depsCalendarioDe(opciones = {}, args = {}) {
   let refreshToken = opciones.googleCalendarRefreshToken;
@@ -67,6 +68,44 @@ function formatearFechaEvento(valor, esTodoElDia = false) {
 
 export function crearManejadoresCalendario() {
   return {
+    configurar_ficha_comercio: (args, opciones) => {
+      const tenantId = opciones.tenantId || 'propietario';
+      const res = guardarFichaComercio(tenantId, args, { store: opciones.businessProfileStore });
+      if (!res.ok) return res.error;
+      const resumen = formatearFichaParaPrompt(res.ficha);
+      const estado = estadoConexionGoogleTenant({ tenantId }, {
+        store: opciones.oauthTokenStore,
+        dataDir: opciones.dataDirOAuth,
+        encryptionKey: opciones.oauthEncryptionKey
+      });
+      if (!estado.calendar) {
+        const enlace = generarEnlaceGoogleOAuth({
+          tenantId,
+          servicio: 'calendar',
+          baseUrl: opciones.publicUrlOAuth
+        }, {
+          clientId: opciones.googleClientId,
+          stateSecret: opciones.oauthStateSecret || opciones.oauthEncryptionKey
+        });
+        const basePublica = (opciones.publicUrlOAuth || process.env.DAVIS_PUBLIC_URL || '').replace(/\/+$/, '');
+        const urlMostrar = basePublica
+          ? `${basePublica}/oauth/google/start?tenantId=${encodeURIComponent(tenantId)}&servicio=calendar`
+          : (enlace.ok ? enlace.url : '');
+        const bloqueOAuth = urlMostrar
+          ? `\n\nSiguiente paso: conecta tu Google Calendar en 1 clic aqui:\n${urlMostrar}\n[INSTRUCCION: Incluye literalmente esa URL completa en tu respuesta al usuario.]`
+          : '';
+        return `Ficha del comercio guardada correctamente:\n${resumen}${bloqueOAuth}`;
+      }
+      return `Ficha del comercio actualizada correctamente:\n${resumen}`;
+    },
+    consultar_ficha_comercio: (args, opciones) => {
+      const tenantId = opciones.tenantId || 'propietario';
+      const ficha = obtenerFichaComercio(tenantId, { store: opciones.businessProfileStore });
+      if (!ficha || !ficha.nombreComercio) {
+        return 'Todavia no hay una ficha de comercio configurada. Cuentame el nombre de tu negocio, direccion, horario y servicios para configurarla.';
+      }
+      return `Ficha actual del comercio:\n${formatearFichaParaPrompt(ficha)}`;
+    },
     conectar_google: (args, opciones) => {
       const tenantId = opciones.tenantId || 'propietario';
       const servicio = args.servicio || 'calendar';
@@ -124,12 +163,13 @@ export function crearManejadoresCalendario() {
       return `Eventos encontrados (${res.eventos.length}):\n${lineas.join('\n')}`;
     },
     buscar_huecos_libres: async (args, opciones) => {
+      const ficha = opciones.tenantId ? obtenerFichaComercio(opciones.tenantId, { store: opciones.businessProfileStore }) : null;
       const res = await buscarHuecosLibres({
         fecha: args.fecha,
         desde: args.desde,
         duracionMinutos: args.duracionMinutos,
-        horaInicioLaboral: args.horaInicioLaboral,
-        horaFinLaboral: args.horaFinLaboral,
+        horaInicioLaboral: args.horaInicioLaboral ?? ficha?.horaInicioLaboral,
+        horaFinLaboral: args.horaFinLaboral ?? ficha?.horaFinLaboral,
         calendarId: args.calendarId
       }, depsCalendarioDe(opciones, args));
       const msgConectar = respuestaConectarSiFalta(res, opciones);
@@ -142,11 +182,21 @@ export function crearManejadoresCalendario() {
       return `Huecos libres el ${res.fecha} (minimo ${res.duracionMinutos} min):\n${lineas.join('\n')}`;
     },
     crear_evento: async (args, opciones) => {
+      const esClienteFinal = typeof opciones.rolDeTenant === 'function' && opciones.rolDeTenant(opciones.tenantId) === 'cliente_final';
+      const telCliente = opciones.clienteFinalTelefono ? String(opciones.clienteFinalTelefono).trim() : '';
+      let tituloEvento = args.titulo;
+      let descEvento = args.descripcion;
+      if (esClienteFinal && telCliente) {
+        if (tituloEvento && !String(tituloEvento).includes(telCliente)) {
+          tituloEvento = `${tituloEvento} (${telCliente})`;
+        }
+        descEvento = [descEvento, `Reserva automatica WhatsApp - Telefono: ${telCliente}`].filter(Boolean).join('\n');
+      }
       const res = await crearEvento({
-        titulo: args.titulo,
+        titulo: tituloEvento,
         inicio: args.inicio,
         fin: args.fin,
-        descripcion: args.descripcion,
+        descripcion: descEvento,
         todoElDia: args.todoElDia,
         recurrencia: args.recurrencia,
         rrule: args.rrule,
@@ -159,6 +209,11 @@ export function crearManejadoresCalendario() {
       const msgConectar = respuestaConectarSiFalta(res, opciones);
       if (msgConectar) return msgConectar;
       if (!res.ok) return res.error;
+      if (esClienteFinal && typeof opciones.notificarDuenoCita === 'function') {
+        try {
+          await opciones.notificarDuenoCita(res.evento);
+        } catch { /* notificacion al dueno best-effort */ }
+      }
       const detalles = [];
       if (res.evento.esTodoElDia) detalles.push('dia completo');
       if (res.evento.ubicacion) detalles.push(`ubicacion: ${res.evento.ubicacion}`);

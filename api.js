@@ -40,6 +40,7 @@ import {
 import { iniciarObservabilidad, atenderMetricas } from './src/observability/telemetry.js';
 import { generarEnlaceGoogleOAuth, procesarCallbackGoogleOAuth } from './src/services/tenantOAuthService.js';
 import { enqueueAlert } from './src/services/alertQueueService.js';
+import { iniciarSesionComercio, obtenerEstadoSesionComercio, cerrarSesionComercio } from './src/adapters/inbound/whatsapp/whatsappSessionManager.js';
 
 // Observabilidad (Mejora 3): OTel + Prometheus, apagada salvo
 // DAVIS_OTEL_ENABLED=true. No-op seguro si las deps faltan.
@@ -456,6 +457,44 @@ export async function handleApiRequest(req, res) {
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ ok: true, briefing: texto }));
     return;
+  }
+
+  // Endpoints de sesion WhatsApp multi-comercio (QR y estado)
+  const matchWaTenant = url.pathname.match(/^\/api\/tenants\/([a-zA-Z0-9_-]{1,64})\/whatsapp\/(connect|qr|session)$/);
+  if (matchWaTenant) {
+    const [, tidWa, accionWa] = matchWaTenant;
+    if (!esTenantIdValido(tidWa) || tidWa === 'propietario') {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: false, error: 'tenantId invalido.' }));
+      return;
+    }
+    if (req.method === 'POST' && accionWa === 'connect') {
+      try {
+        const estado = await iniciarSesionComercio(tidWa, {
+          tenantRepository: contenedorCompartido.persistencia?.tenantRepository,
+          controlUso: contenedorCompartido.quotaService,
+          oauthTokenStore: contenedorCompartido.persistencia?.oauthTokenStore,
+          businessProfileStore: contenedorCompartido.persistencia?.businessProfileStore
+        });
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify(estado));
+      } catch (errWa) {
+        res.writeHead(500, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: false, error: errWa.message }));
+      }
+      return;
+    }
+    if (req.method === 'GET' && accionWa === 'qr') {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify(obtenerEstadoSesionComercio(tidWa)));
+      return;
+    }
+    if (req.method === 'DELETE' && accionWa === 'session') {
+      const rClose = await cerrarSesionComercio(tidWa);
+      res.writeHead(rClose.ok ? 200 : 404, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify(rClose));
+      return;
+    }
   }
 
   // Endpoint de gestion y alta de Tenants

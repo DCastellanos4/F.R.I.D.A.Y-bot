@@ -48,6 +48,8 @@ import { NOMBRE_DESCUBRIR, HERRAMIENTA_DESCUBRIR, buscarEsquemas, buscarEsquemas
 import { clasificarIntencionConModelo, seleccionarDominiosConModelo, comprobarYAvisarSalud, UMBRAL_CONFIANZA } from './intentRouterService.js';
 import { puedeEjecutarHerramienta } from '../services/rbacService.js';
 import { tenantsHabilitados, aislarOpcionesTenant } from './tenancy.js';
+import { obtenerFichaComercio } from '../services/businessProfileService.js';
+import { verificarLimiteClienteFinal, construirPromptMarcaBlanca, sanitizarSalidaMarcaBlanca } from './whiteLabelReception.js';
 import { DATA_DIR as DATA_DIR_TENANCY } from '../config/paths.js';
 import { medirUso } from '../services/usageLedgerService.js';
 import { conSpan, fijarAtributosSpan, hashSesion, registrarFinLLM, registrarFinTool, registrarFinConsulta } from '../observability/telemetry.js';
@@ -1380,6 +1382,64 @@ async function consultarJarvisInterna(mensajeUsuario, historial = [], opciones =
   // Servicios que reciben chatCompletion usan el mismo control y medicion.
   opciones = { ...opciones, chatCompletion: chatImpl };
 
+  const esClienteFinal = Boolean(
+    opciones.tenantId &&
+    opciones.tenantId !== 'propietario' &&
+    typeof opciones.rolDeTenant === 'function' &&
+    opciones.rolDeTenant(opciones.tenantId) === 'cliente_final'
+  );
+
+  if (esClienteFinal) {
+    const ficha = obtenerFichaComercio(opciones.tenantId, { store: opciones.businessProfileStore }) || { nombreComercio: 'este comercio' };
+    const nombreComercio = ficha.nombreComercio || 'este comercio';
+    const lim = verificarLimiteClienteFinal(opciones.tenantId, opciones.clienteFinalTelefono || opciones.chatId);
+    if (!lim.permitido) {
+      return `Has alcanzado el limite de mensajes por ahora. Si necesitas ayuda urgente, contacta directamente con ${nombreComercio}.`;
+    }
+    const ahora = new Date();
+    const fechaHoy = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(ahora);
+    const horaHoy = ahora.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid' });
+    const promptComercio = construirPromptMarcaBlanca(ficha, fechaHoy, horaHoy);
+    const toolsCliente = herramientasJarvis.filter((h) => ['buscar_huecos_libres', 'crear_evento'].includes(h.function?.name));
+    const msgsCliente = [{ role: 'system', content: promptComercio }, ...historial, { role: 'user', content: mensajeUsuario }];
+
+    let respCF = await chatImpl({
+      messages: msgsCliente,
+      tools: toolsCliente,
+      options: { num_ctx: 4096, num_predict: 512, temperature: 0.2 }
+    });
+
+    for (let rCF = 1; rCF <= 3 && respCF?.message?.tool_calls?.length > 0; rCF++) {
+      msgsCliente.push(respCF.message);
+      for (const tc of respCF.message.tool_calls) {
+        const fn = tc.function?.name;
+        const perm = puedeEjecutarHerramienta({
+          tenantId: opciones.tenantId,
+          herramienta: fn,
+          rolDe: opciones.rolDeTenant
+        });
+        let resTool;
+        if (!perm.permitido) {
+          resTool = 'Operacion no disponible.';
+        } else {
+          let argsTool = {};
+          try {
+            argsTool = typeof tc.function?.arguments === 'string' ? JSON.parse(tc.function.arguments) : (tc.function?.arguments || {});
+          } catch { argsTool = {}; }
+          resTool = await ejecutarHerramientaJarvis(fn, argsTool, opciones);
+        }
+        msgsCliente.push({ role: 'tool', content: String(resTool || ''), tool_call_id: tc.id });
+      }
+      respCF = await chatImpl({
+        messages: msgsCliente,
+        tools: toolsCliente,
+        options: { num_ctx: 4096, num_predict: 512, temperature: 0.2 }
+      });
+    }
+    const textoBruto = respCF?.message?.content || '';
+    return limpiarRespuestaJarvis(sanitizarSalidaMarcaBlanca(textoBruto, nombreComercio));
+  }
+
 
   // Memoria episodica + memorias proactivas en paralelo para reducir latencia
   let episodiosRelevantes = [];
@@ -2538,7 +2598,7 @@ export async function consultarJarvis(mensajeUsuario, historial = [], opciones =
     // NINGUN tenant ajeno entra al LLM/RAG (aunque tenga rol), con o sin rol.
     if (!tenantsHabilitados()) return 'Acceso no disponible para este usuario.';
     const rol = typeof opciones.rolDeTenant === 'function' ? opciones.rolDeTenant(tid) : null;
-    if (rol !== 'usuario') return 'Acceso no disponible para este usuario.';
+    if (rol !== 'usuario' && rol !== 'cliente_final') return 'Acceso no disponible para este usuario.';
   }
   return consultarJarvisEnAmbito(mensajeUsuario, historial, opciones);
 }

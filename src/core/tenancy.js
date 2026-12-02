@@ -209,7 +209,8 @@ export function aislarOpcionesTenant(opciones, dataDir) {
   const resto = {};
   for (const k of ['tenantId', 'chatCompletion', 'llmProvider', 'controlUso', 'rolDeTenant', 'permitidasUsuario', 'permisosDeTenant',
     'maxRondasHerramientas', 'retornarObjeto', 'retornarTraza', 'topKMemorias', 'minScoreMemoria', 'mcpRegistry', 'qdrantSecondBrain',
-    'oauthTokenStore', 'dataDirOAuth', 'oauthEncryptionKey', 'oauthStateSecret', 'googleClientId', 'publicUrlOAuth', 'googleCalendarToken', 'fetchFnCalendar']) {
+    'oauthTokenStore', 'dataDirOAuth', 'oauthEncryptionKey', 'oauthStateSecret', 'googleClientId', 'publicUrlOAuth', 'googleCalendarToken', 'fetchFnCalendar',
+    'businessProfileStore', 'clienteFinalTelefono', 'notificarDuenoCita']) {
     if (Object.prototype.hasOwnProperty.call(opciones, k)) resto[k] = opciones[k];
   }
   const rutasPersonales = {};

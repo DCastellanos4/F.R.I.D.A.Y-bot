@@ -40,7 +40,9 @@ const readonlyTenant=[
  'buscar_huecos_libres',
  'crear_evento',
  'modificar_evento',
- 'cancelar_evento'
+ 'cancelar_evento',
+ 'configurar_ficha_comercio',
+ 'consultar_ficha_comercio'
 ];
 for(const f of families) test('E2E A/B/owner '+f.file+': alta/lectura/operaciones y borrado disponibles no mezclan',async()=>{
  const markerA='marca-a-'+f.file.split('.')[0],markerB='marca-b-'+f.file.split('.')[0],markerO='marca-owner-'+f.file.split('.')[0];

@@ -2119,6 +2119,38 @@ export const herramientasJarvis = [
   {
     type: 'function',
     function: {
+      name: 'configurar_ficha_comercio',
+      description: 'Guarda o actualiza la ficha del comercio (nombre, sector, ubicacion, horario y servicios con duracion/precio) para el asistente de reservas.',
+      parameters: {
+        type: 'object',
+        properties: {
+          nombreComercio: { type: 'string', description: 'Nombre del negocio o comercio.' },
+          sector: { type: 'string', description: 'Sector del negocio (ej. peluqueria, clinica, asesoria).' },
+          ubicacion: { type: 'string', description: 'Direccion fisica del local.' },
+          horarioTexto: { type: 'string', description: 'Horario legible de apertura (ej. L-V 09:30-14:00 y 16:30-20:00).' },
+          horaInicioLaboral: { type: 'integer', description: 'Hora de apertura (0-23, por defecto 9).' },
+          horaFinLaboral: { type: 'integer', description: 'Hora de cierre (0-23, por defecto 20).' },
+          servicios: { type: 'string', description: 'Lista de servicios separados por coma o JSON (ej. Corte 30min 15EUR, Barba 20min 10EUR).' },
+          instruccionesExtra: { type: 'string', description: 'Reglas o indicaciones particulares del negocio.' }
+        },
+        required: ['nombreComercio']
+      }
+    }
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'consultar_ficha_comercio',
+      description: 'Consulta la ficha de negocio configurada para el comercio actual.',
+      parameters: {
+        type: 'object',
+        properties: {}
+      }
+    }
+  },
+  {
+    type: 'function',
+    function: {
       name: 'listar_calendarios',
       description: 'Lista todos los calendarios disponibles en la cuenta de Google Calendar conectada.',
       parameters: {
@@ -2542,6 +2574,7 @@ export const MAPA_INTENCION_HERRAMIENTAS = {
   finanzas: ['registrar_gasto', 'listar_gastos', 'resumen_gastos_mes', 'registrar_suscripcion', 'listar_suscripciones', 'configurar_presupuesto', 'estado_presupuestos', 'configurar_avisos_suscripciones'],
   skills: ['proponer_skill', 'listar_skills', 'ejecutar_skill'],
   calendario: ['conectar_google', 'listar_calendarios', 'consultar_eventos', 'buscar_huecos_libres', 'crear_evento', 'modificar_evento', 'cancelar_evento'],
+  comercio: ['configurar_ficha_comercio', 'consultar_ficha_comercio', 'conectar_google'],
   correo: ['conectar_google', 'listar_correos', 'leer_correo', 'resumir_correos_urgentes', 'crear_borrador_correo'],
   github: ['crear_rama_trabajo', 'crear_commit', 'abrir_pull_request', 'empujar_rama', 'ejecutar_tarea_programacion'],
   cuota: ['consultar_cuota_tenant', 'solicitar_upgrade_tenant'],

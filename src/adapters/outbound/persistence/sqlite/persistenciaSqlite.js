@@ -35,6 +35,7 @@ import {
 } from './sqliteDomainStores.js';
 import { importarJsonASqlite, comprobarEstadoConsistente } from './importExport.js';
 import { crearSqliteOAuthTokenStore } from '../../../../services/tenantOAuthService.js';
+import { crearSqliteBusinessProfileStore } from '../../../../services/businessProfileService.js';
 
 export function crearPersistenciaSqlite({ rutaDb, rutaMemoriasJson = null, rutaFinanzasJson = null, rutaUsuariosJson = null } = {}) {
   if (!rutaDb) throw new Error('crearPersistenciaSqlite requiere rutaDb.');
@@ -60,6 +61,7 @@ export function crearPersistenciaSqlite({ rutaDb, rutaMemoriasJson = null, rutaF
   const proceduralStore = crearSqliteProceduralStore(db);
   const routineStore = crearSqliteRoutineStore(db);
   const oauthTokenStore = crearSqliteOAuthTokenStore(db);
+  const businessProfileStore = crearSqliteBusinessProfileStore(db);
 
   const problema = comprobarEstadoConsistente(db);
   if (problema) {
@@ -118,6 +120,7 @@ export function crearPersistenciaSqlite({ rutaDb, rutaMemoriasJson = null, rutaF
     proceduralStore,
     routineStore,
     oauthTokenStore,
+    businessProfileStore,
     fuenteSemantica,
     importacion,
     cerrar: () => db.close()
