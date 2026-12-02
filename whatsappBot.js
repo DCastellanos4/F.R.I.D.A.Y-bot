@@ -60,21 +60,24 @@ function handleOutreachLeadReply(remitenteLimpio, textoExterno) {
     `).get(digits, '34' + national, national);
     if (!lead) return null;
 
-    const norm = String(textoExterno || '').trim().toLowerCase();
-    const isOptOut = /^\s*(no|no gracias|no me interesa|no nos interesa|baja|stop|dejad de escribir|no contactar)\b/i.test(norm) && norm.length < 80;
+    const norm = String(textoExterno || '').trim().toLowerCase()
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const isRejected =
+      /^\s*(?:no|no gracias|no me interesa|no nos interesa|no estamos interesados|no necesito|no necesitamos|no hace falta|no queremos|ya tenemos|por ahora no|de momento no|ahora mismo no|prefiero a mano|baja|stop|dejad de escribir|no contactar)\b/i.test(norm) &&
+      norm.length < 120;
     const cols = odb.prepare('PRAGMA table_info(leads)').all().map(c => c.name);
     const hasReplyCols = cols.includes('reply_snippet') && cols.includes('opted_out_at');
 
-    if (isOptOut) {
+    if (isRejected) {
       if (hasReplyCols) {
         odb.prepare(`
-          UPDATE leads SET status = 'opted_out', opted_out_at = CURRENT_TIMESTAMP, opt_out_reason = 'whatsapp_reply',
-          reply_channel = 'whatsapp', reply_snippet = ?, replied_at = CURRENT_TIMESTAMP, next_followup_at = NULL WHERE id = ?
+          UPDATE leads SET status = 'rejected', opted_out_at = COALESCE(opted_out_at, CURRENT_TIMESTAMP), opt_out_reason = 'whatsapp_rejected',
+          reply_channel = 'whatsapp', reply_snippet = ?, replied_at = CURRENT_TIMESTAMP, next_followup_at = NULL, next_retry_at = NULL WHERE id = ?
         `).run(String(textoExterno).slice(0, 300), lead.id);
       } else {
-        odb.prepare("UPDATE leads SET status = 'opted_out' WHERE id = ?").run(lead.id);
+        odb.prepare("UPDATE leads SET status = 'rejected' WHERE id = ?").run(lead.id);
       }
-      return { matched: true, isOptOut: true, lead };
+      return { matched: true, isOptOut: true, isRejected: true, lead };
     }
 
     if (hasReplyCols) {
