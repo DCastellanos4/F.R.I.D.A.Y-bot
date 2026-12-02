@@ -11,6 +11,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import pino from 'pino';
 import makeWASocket, { DisconnectReason, useMultiFileAuthState, fetchLatestBaileysVersion } from '@whiskeysockets/baileys';
+import QRCode from 'qrcode-terminal/vendor/QRCode/index.js';
+import QRErrorCorrectLevel from 'qrcode-terminal/vendor/QRCode/QRErrorCorrectLevel.js';
 import { DATA_DIR } from '../../../config/paths.js';
 import { afirmarTenantId, TENANT_PROPIETARIO } from '../../../core/tenancy.js';
 import { consultarJarvisEnAmbito } from '../../../core/jarvisAgent.js';
@@ -198,4 +200,36 @@ export async function cerrarSesionComercio(tenantId) {
   } catch { /* ignorar error de logout */ }
   sesiones.delete(tenantId);
   return { ok: true, tenantId };
+}
+
+export function generarSvgQr(texto, tamanoPx = 280) {
+  if (!texto) return '';
+  const qr = new QRCode(-1, QRErrorCorrectLevel.M);
+  qr.addData(String(texto));
+  qr.make();
+  const count = qr.getModuleCount();
+  const margin = 4;
+  const total = count + margin * 2;
+  const rects = [];
+  for (let r = 0; r < count; r++) {
+    for (let c = 0; c < count; c++) {
+      if (qr.isDark(r, c)) {
+        rects.push(`<rect x="${c + margin}" y="${r + margin}" width="1" height="1"/>`);
+      }
+    }
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${total} ${total}" width="${tamanoPx}" height="${tamanoPx}" shape-rendering="crispEdges"><rect width="${total}" height="${total}" fill="#ffffff"/><g fill="#000000">${rects.join('')}</g></svg>`;
+}
+
+export function renderizarPaginaQrComercio(tenantId, info = {}) {
+  const tidSeguro = String(tenantId || '').replace(/[<>&"]/g, '');
+  const estado = info?.estado || 'inactiva';
+  const conectado = estado === 'conectado';
+  const svg = (!conectado && info?.qr) ? generarSvgQr(info.qr, 280) : '';
+  const cuerpo = conectado
+    ? '<p style="color:#059669;font-weight:600;">WhatsApp conectado correctamente. Ya puedes cerrar esta ventana.</p>'
+    : (svg
+      ? `<p>Escanea este codigo QR desde WhatsApp en tu movil (Ajustes &gt; Dispositivos vinculados &gt; Vincular dispositivo):</p><div style="margin:20px auto;display:inline-block;padding:12px;background:#fff;border:1px solid #cbd5e1;border-radius:12px;">${svg}</div>`
+      : `<p>Estado actual: <strong>${estado}</strong>. Esperando codigo QR (se actualiza automaticamente cada 5 segundos)...</p>`);
+  return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${conectado ? '' : '<meta http-equiv="refresh" content="5">'}<title>Vincular WhatsApp - ${tidSeguro}</title></head><body style="font-family:system-ui,sans-serif;text-align:center;padding:36px 16px;background:#f8fafc;color:#0f172a;"><h2>Vincular WhatsApp (${tidSeguro})</h2>${cuerpo}</body></html>`;
 }

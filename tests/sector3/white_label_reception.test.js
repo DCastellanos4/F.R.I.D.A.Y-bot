@@ -21,7 +21,9 @@ import {
 } from '../../src/core/whiteLabelReception.js';
 import {
   procesarMensajeSesionComercio,
-  resetSesionesComercio
+  resetSesionesComercio,
+  generarSvgQr,
+  renderizarPaginaQrComercio
 } from '../../src/adapters/inbound/whatsapp/whatsappSessionManager.js';
 
 test('Fase A: migracion 018, onboarding conversacional y aislamiento de fichas por tenant', async () => {
@@ -268,6 +270,12 @@ test('Fase C: whatsappSessionManager enruta dueno vs cliente_final, ignora estad
   assert.strictEqual(rReanudado.accion, 'respondido');
   assert.deepEqual(rolesVistos, ['usuario', 'cliente_final', 'cliente_final']);
   assert.strictEqual(enviados.length, 3);
+
+  const svg = generarSvgQr('2@test-qr-token');
+  assert.match(svg, /^<svg[^>]*>.*<\/svg>$/);
+  const html = renderizarPaginaQrComercio('barberia_sol', { estado: 'esperando_qr', qr: '2@test-qr-token' });
+  assert.match(html, /Vincular WhatsApp \(barberia_sol\)/);
+  assert.match(html, /<svg/);
 
   db.close();
   fs.rmSync(tmpDir, { recursive: true, force: true });

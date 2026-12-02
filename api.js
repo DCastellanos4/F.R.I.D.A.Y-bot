@@ -40,7 +40,7 @@ import {
 import { iniciarObservabilidad, atenderMetricas } from './src/observability/telemetry.js';
 import { generarEnlaceGoogleOAuth, procesarCallbackGoogleOAuth } from './src/services/tenantOAuthService.js';
 import { enqueueAlert } from './src/services/alertQueueService.js';
-import { iniciarSesionComercio, obtenerEstadoSesionComercio, cerrarSesionComercio } from './src/adapters/inbound/whatsapp/whatsappSessionManager.js';
+import { iniciarSesionComercio, obtenerEstadoSesionComercio, cerrarSesionComercio, renderizarPaginaQrComercio } from './src/adapters/inbound/whatsapp/whatsappSessionManager.js';
 
 // Observabilidad (Mejora 3): OTel + Prometheus, apagada salvo
 // DAVIS_OTEL_ENABLED=true. No-op seguro si las deps faltan.
@@ -485,8 +485,25 @@ export async function handleApiRequest(req, res) {
       return;
     }
     if (req.method === 'GET' && accionWa === 'qr') {
+      let estadoInfo = obtenerEstadoSesionComercio(tidWa);
+      const quiereHtml = url.searchParams.get('format') === 'html' || (req.headers.accept || '').includes('text/html');
+      if (quiereHtml) {
+        if (estadoInfo.estado === 'inactiva') {
+          try {
+            estadoInfo = await iniciarSesionComercio(tidWa, {
+              tenantRepository: contenedorCompartido.persistencia?.tenantRepository,
+              controlUso: contenedorCompartido.quotaService,
+              oauthTokenStore: contenedorCompartido.persistencia?.oauthTokenStore,
+              businessProfileStore: contenedorCompartido.persistencia?.businessProfileStore
+            });
+          } catch { /* mostrar estado actual si falla el arranque */ }
+        }
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+        res.end(renderizarPaginaQrComercio(tidWa, estadoInfo));
+        return;
+      }
       res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify(obtenerEstadoSesionComercio(tidWa)));
+      res.end(JSON.stringify(estadoInfo));
       return;
     }
     if (req.method === 'DELETE' && accionWa === 'session') {
