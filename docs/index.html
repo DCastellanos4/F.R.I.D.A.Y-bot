@@ -3,205 +3,115 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>D.A.V.I.S. - a multi-tenant AI agent on WhatsApp</title>
+<title>D.A.V.I.S. - an AI agent on WhatsApp</title>
 <style>
-:root{--ink:#111;--paper:#efeadc;--dim:#6b6657;--sig:#c2410c}
+:root{--ink:#16140f;--paper:#e9e4d3;--dim:#6f6a58;--sig:#c2410c}
 *{box-sizing:border-box}
-html{background:var(--paper)}
-body{margin:0;font:15px/1.65 ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;color:var(--ink)}
-main{max-width:78ch;margin:0 auto;padding:48px 20px 96px}
-h1{font-size:clamp(2.2rem,9vw,4.4rem);line-height:1;letter-spacing:-.04em;margin:0 0 .4em;font-weight:800}
-h1::after{content:"_";color:var(--sig)}
-h2{font-size:1rem;text-transform:uppercase;letter-spacing:.12em;margin:3em 0 .8em;border-bottom:2px solid var(--ink);padding-bottom:.3em}
-h2::before{content:"## ";color:var(--sig)}
-p{margin:.7em 0}
+html{background:var(--paper);-webkit-text-size-adjust:100%}
+body{margin:0;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;color:var(--ink)}
+main{max-width:64ch;margin:0 auto;padding:36px 18px 72px}
+pre{margin:0;font:inherit;line-height:1.25;white-space:pre;overflow-x:auto;font-size:min(14px,3.15vw)}
+pre.word{color:var(--sig);font-size:min(22px,3.8vw);line-height:1.05;font-weight:700;margin:6px 0 18px}
 a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--sig);text-decoration-thickness:2px;text-underline-offset:3px}
 a:hover{background:var(--sig);color:var(--paper)}
-.lead{font-size:1.05rem;max-width:62ch}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(9ch,1fr));border-top:2px solid var(--ink);border-bottom:2px solid var(--ink);margin:2em 0}
-.stat{padding:12px 12px 12px 0}
-.stat b{display:block;font-size:2rem;letter-spacing:-.04em}
-.stat span{color:var(--dim);font-size:.78rem;display:block;line-height:1.3}
-.links{margin:1em 0}
-.links a::before{content:"> "}
-table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.88rem}
-th{text-align:left;text-transform:uppercase;font-size:.72rem;letter-spacing:.1em;color:var(--dim);border-bottom:2px solid var(--ink);padding:6px 10px 6px 0}
-td{border-bottom:1px dashed var(--dim);padding:8px 10px 8px 0;vertical-align:top}
-ul{padding-left:0;list-style:none}
-li{padding-left:3ch;text-indent:-3ch;margin:.55em 0}
+.dim{color:var(--dim)}
+.sig{color:var(--sig)}
+h2{font:inherit;font-weight:700;margin:2.4em 0 .6em;white-space:pre;overflow:hidden}
+p{margin:.5em 0}
+.cta{display:block;margin:1.2em 0;padding:10px 12px;border:2px solid var(--ink);font-weight:700;text-decoration:none;width:fit-content;max-width:100%}
+.cta:hover{background:var(--ink);color:var(--paper)}
+ul{list-style:none;padding:0;margin:.4em 0}
+li{padding-left:3ch;text-indent:-3ch;margin:.35em 0}
 li::before{content:"-> ";color:var(--sig)}
-pre{border:2px solid var(--ink);padding:14px;overflow-x:auto;font-size:.75rem;line-height:1.3;margin:1.2em 0}
-code{border-bottom:1px solid var(--sig)}
-.tag{color:var(--sig);font-size:.8rem;font-weight:400;text-transform:none;letter-spacing:0}
-.tag::before{content:"["}.tag::after{content:"]"}
-.note{color:var(--dim);border-left:3px solid var(--sig);padding-left:12px}
-footer{margin-top:4em;color:var(--dim);font-size:.8rem;border-top:2px solid var(--ink);padding-top:.8em}
 </style>
 </head>
 <body>
 <main>
+<pre class="word" aria-label="D.A.V.I.S.">######    ##    ##  ##  ######  ######
+##  ##  ##  ##  ##  ##    ##    ##
+##  ##  ######  ##  ##    ##    ######
+##  ##  ##  ##  ##  ##    ##        ##
+######  ##  ##    ##    ######  ######</pre>
+<p>An AI agent that lives in WhatsApp.<br>Multi-tenant. ~180 tools. Runs in production.</p>
 
-<h1>D.A.V.I.S.</h1>
-<p class="lead">A multi-tenant AI agent that lives in WhatsApp. It reasons with a ReAct-style loop, calls about 180 tools, and keeps every user's data isolated. Built from scratch and running in production on my own server.</p>
+<a class="cta" href="https://wa.me/34711222006">[ OPEN IN WHATSAPP -> +34 711 22 20 06 ]</a>
+<p class="dim">Message the number to get your own tenant.</p>
 
-<div class="stats">
-  <div class="stat"><b>~180</b><span>tools (162 native + 21 over MCP)</span></div>
-  <div class="stat"><b>5</b><span>MCP micro-servers</span></div>
-  <div class="stat"><b>186</b><span>test files</span></div>
-  <div class="stat"><b>~48k</b><span>lines of code</span></div>
-</div>
-
-<div class="links">
-  <a href="https://github.com/DCastellanos4/F.R.I.D.A.Y-bot">Source code on GitHub</a>
-</div>
-<p class="note">Project name: the repository and this URL still say F.R.I.D.A.Y, the project's first name. The product is D.A.V.I.S. and a new name is on the way.</p>
-
-<h2>What it does for me every day</h2>
-<ul>
-  <li><b>Trains and buses.</b> Asks about my commute and gets real Renfe (GTFS-RT) and Madrid EMT data. The answer is built from the live feed, not guessed by the model, and it says whether a time is scheduled or live.</li>
-  <li><b>Memory.</b> "Remember that..." saves a note. Later questions retrieve it, including paraphrased ones, through a semantic index.</li>
-  <li><b>Messages and reminders.</b> Schedules WhatsApp messages with delivery tracking. It only sends to verified contacts and asks for the number otherwise.</li>
-  <li><b>Expenses by photo.</b> Reads a ticket photo with a local vision model and records the expense only after I confirm.</li>
-  <li><b>Voice.</b> Understands voice notes and can answer with one.</li>
-  <li><b>Explains itself.</b> "How did you reach that answer?" returns the trace of tools it called.</li>
-</ul>
-
-<h2>Try it</h2>
-<p>New users get their own tenant by registering through the bot's WhatsApp number. Each tenant starts on the <code>demo</code> plan with a small daily token quota.</p>
-
-<h2>Shipping next <span class="tag">expected within a week</span></h2>
-<p>These are specified and in development. They are not live yet.</p>
-<ul>
-  <li>Business tenants: white-label reception mode for small shops over WhatsApp.</li>
-  <li>Multi-session conversations per user.</li>
-</ul>
-
-<h2>1. Design principles</h2>
-<p>D.A.V.I.S. is a headless assistant engine. It separates the messaging channels (WhatsApp, REST API) from the reasoning loop and from the infrastructure underneath.</p>
-<table>
-<tr><th>Principle</th><th>What it means</th></tr>
-<tr><td>Port isolation</td><td>Domain logic does not depend on network protocols, sockets or databases.</td></tr>
-<tr><td>Asynchronous intake</td><td>The channel adapter acknowledges a message at once and hands the work to a queue.</td></tr>
-<tr><td>Tenant barrier</td><td>Per-tenant data isolation, fail-closed: an unknown or suspended tenant is rejected before any model call.</td></tr>
-<tr><td>Bounded tool catalog</td><td>Fewer than 128 tools per request, so the model is not overloaded and the provider limit is respected.</td></tr>
-<tr><td>No static secrets</td><td>Configuration comes from environment variables only.</td></tr>
-</table>
-
-<h2>2. Hexagonal architecture</h2>
-<p>The core follows ports and adapters. Inbound ports receive messages from any channel. Outbound ports reach memory, models and tools. Telegram and web adapters are not connected, only the interface is ready.</p>
+<h2><span class="sig">##</span> NUMBERS</h2>
 <pre>
-  [INBOUND CHANNELS]                                    [OUTBOUND ADAPTERS]
-
-  +-------------------------+                        +----------------------+
-  | WhatsApp (Baileys)      |----+              +--->| Qdrant vector DB     |
-  +-------------------------+    |              |    +----------------------+
-                                 v              |
-  +-------------------------+  [InboundPort]    |    +----------------------+
-  | REST API                |--->|              |--->| SQLite (WAL)         |
-  +-------------------------+    v              |    +----------------------+
-                     +---------------------------+
-                     |     APPLICATION CORE      |    +----------------------+
-                     | MessageProcessor          |--->| Local models (Ollama)|
-                     | SpecialistRouter          |    +----------------------+
-                     | TenantQuotaEngine         |
-                     | ToolBudgeter (&lt;128)        |    +----------------------+
-                     | AgentExecutionLoop        |--->| Cloud LLM (Groq)     |
-                     +---------------------------+    +----------------------+
-                                 |
-                           [OutboundPort]             +----------------------+
-                                 +------------------->| MCP micro-servers    |
-                                                      +----------------------+
+ ~180  tools      (162 native, 21 MCP)
+    5  MCP servers
+  186  test files
+ ~48k  lines of code
 </pre>
 
-<h2>3. Asynchronous pipeline</h2>
-<p>Multi-step tool reasoning can take longer than a mobile messaging socket tolerates. So intake and fulfillment are separate: the message is stored in a queue (SQLite, with Redis as the job queue), a worker runs the agent, and the final reply goes out through the delivery adapter. A typing indicator stays on while the worker runs.</p>
+<h2><span class="sig">##</span> IN USE <span class="dim">(illustrative)</span></h2>
 <pre>
-  incoming message (text or voice note)
-      |
-      v
-  [intake guard] --> typing indicator
-      |
-      v
-  [persistent queue] --> [worker pool]
-                            1. strip personal data before the model call
-                            2. route to a specialist domain
-                            3. tool loop (max 5 rounds, duplicate-call protection)
-                            4. final text, or voice synthesis
-                            |
-                            v
-                     [delivery adapter] --> reply
++--------------------------------------+
+| me    next train to Madrid?          |
+| davis C-3 08:14, live feed, +2 min   |
+|                                      |
+| me    remember: dentist 14 Dec       |
+| davis saved.                         |
+|                                      |
+| me    [photo: receipt]               |
+| davis 12.40 EUR, groceries. Save?    |
+| me    yes                            |
+| davis saved.                         |
++--------------------------------------+
+</pre>
+<ul>
+  <li>Live Renfe and EMT data, marked live or scheduled.</li>
+  <li>Semantic memory. Scheduled WhatsApp messages.</li>
+  <li>Receipt photos to expenses, after you confirm.</li>
+  <li>Voice notes in, voice notes out.</li>
+  <li>Ask "how did you get that?" and it shows its tool trace.</li>
+</ul>
+
+<h2><span class="sig">##</span> HOW IT WORKS</h2>
+<pre>
+  WhatsApp / REST
+        |
+        v
+  [ intake ] --> persistent queue
+        |
+        v
+  [ worker: route -> tool loop -> reply ]
+        |
+   +----+--------+-----------+
+   |             |           |
+ Qdrant        SQLite    MCP servers
+ (memory)      (state)   (tools)
+</pre>
+<ul>
+  <li>Hexagonal core: channels, models and storage are swappable.</li>
+  <li>Tenant isolation, fail-closed. Unknown tenant: rejected before any model call.</li>
+  <li>Tool catalog pruned per request, under 128 tools.</li>
+  <li>Anti-SSRF fetch, phone numbers masked before the model, encrypted backups before every deploy.</li>
+</ul>
+
+<h2><span class="sig">##</span> DECISIONS</h2>
+<pre>
+ outbox queue      survives socket drops
+ tools as MCP      crash stays isolated
+ fail-closed       reject, never leak
+ local embeddings  no per-query cost
+ gated deploys     no green, no release
 </pre>
 
-<h2>4. Tools over MCP</h2>
-<p>One large tool list bloats the prompt and degrades reasoning. Tools are split into standalone Model Context Protocol servers (JSON-RPC 2.0 over stdio) that load by user intent.</p>
-<table>
-<tr><th>Server</th><th>Scope</th></tr>
-<tr><td>booking</td><td>Appointments, reservations, slot collision checks.</td></tr>
-<tr><td>devops</td><td>Git, pull request review, container health, telemetry.</td></tr>
-<tr><td>finance</td><td>Ledger, subscriptions, receipts, budgets.</td></tr>
-<tr><td>lifestyle</td><td>Habits, groceries, EMT buses, Renfe trains.</td></tr>
-<tr><td>media</td><td>Media downloads, voice transcription, audio metadata.</td></tr>
-</table>
-<p>Each server runs as an unprivileged child process, with capped I/O buffers and a 30 s timeout per call.</p>
-
-<h2>5. Memory and retrieval</h2>
-<p>Notes and long-term memories are chunked by Markdown heading, embedded locally with <code>bge-m3</code> (1024 dimensions) and stored in Qdrant with tenant metadata. Search merges vector and lexical results, and falls back to lexical search if the vector store is unavailable.</p>
-
-<h2>6. Multi-tenancy</h2>
-<table>
-<tr><th>Plan</th><th>Daily tokens</th><th>Requests / min</th><th>Scope</th></tr>
-<tr><td>demo</td><td>15,000</td><td>5</td><td>Own tenant only</td></tr>
-<tr><td>cliente</td><td>100,000</td><td>15</td><td>Standard tools</td></tr>
-<tr><td>staff</td><td>500,000</td><td>60</td><td>Extended business tools</td></tr>
-<tr><td>propietario</td><td>Unlimited</td><td>Unlimited</td><td>Owner, including host tools</td></tr>
-</table>
+<h2><span class="sig">##</span> NEXT <span class="dim">(not live yet, about a week)</span></h2>
 <ul>
-  <li><b>Fail-closed ingress.</b> Unknown or suspended tenants are rejected before the model is called.</li>
-  <li><b>Storage isolation.</b> Files, database rows and vectors are partitioned per tenant, with path traversal checks.</li>
-  <li><b>Role-based permissions</b> with deny by default, per-tenant token quotas and an audit trail.</li>
-  <li><b>Sanitized errors.</b> Denials do not expose internal structure.</li>
+  <li>Business tenants: reception mode for small shops.</li>
+  <li>Multi-session conversations.</li>
 </ul>
 
-<h2>7. Routing and context budget</h2>
-<p>Before each model call, the tool catalog is cut down. A deterministic matcher handles obvious requests without the model. Otherwise an intent classifier picks a domain (career, study, devtools, ops, finance, transport, ...) and only that domain's tools are sent, always under the 128 limit. If the main model hits its quota, a router falls back to a smaller model and resumes from the failed round without re-running tools that already executed.</p>
-
-<h2>8. Security</h2>
+<h2><span class="sig">##</span> LINKS</h2>
 <ul>
-  <li><b>Anti-SSRF fetch.</b> The target IP is validated at socket creation, which defeats DNS rebinding. Private, loopback and link-local ranges are blocked.</li>
-  <li><b>Human approval for shell access.</b> High-privilege commands need a one-time code sent over WhatsApp.</li>
-  <li><b>Encrypted snapshots.</b> State is backed up with authenticated AES-256-GCM encryption before every deploy.</li>
-  <li><b>Phone number masking.</b> Numbers are masked before text reaches the model provider and restored before sending.</li>
+  <li><a href="https://github.com/DCastellanos4/F.R.I.D.A.Y-bot">source code</a></li>
+  <li><a href="https://wa.me/34711222006">try it on WhatsApp</a></li>
 </ul>
 
-<h2>9. Architecture decisions</h2>
-<p>The trade-offs behind the design, in short.</p>
-<table>
-<tr><th>Decision</th><th>Why</th></tr>
-<tr><td>Hexagonal ports and adapters</td><td>The core can be tested offline and models or channels can be swapped without touching it.</td></tr>
-<tr><td>Persistent outbox between intake and the agent</td><td>Stops socket disconnects during long multi-step reasoning.</td></tr>
-<tr><td>Tools in separate MCP processes</td><td>A leak or crash in one tool server cannot take down the rest.</td></tr>
-<tr><td>Qdrant with local <code>bge-m3</code> embeddings</td><td>Small memory footprint on an ARM server, no per-query embedding cost.</td></tr>
-<tr><td>Fail-closed tenancy</td><td>Safer to reject a legitimate request than to leak between tenants.</td></tr>
-<tr><td>Dynamic catalog pruning below 128 tools</td><td>Avoids provider limit errors and fewer wrong tool calls.</td></tr>
-<tr><td>Socket-level SSRF validation</td><td>Checking only the URL is not enough against DNS rebinding.</td></tr>
-<tr><td>Locked, gated deploys</td><td>No concurrent deploys, and broken code does not reach production.</td></tr>
-</table>
-
-<h2>10. Quality gates and deployment</h2>
-<table>
-<tr><th>Stage</th><th>Requirement</th></tr>
-<tr><td>Critical test battery</td><td>100% executed, zero failures, zero skipped.</td></tr>
-<tr><td>Full test suite</td><td>At least 95% executed across the 186 test files.</td></tr>
-<tr><td>Pre-deploy snapshot</td><td>Encrypted backup created and verified.</td></tr>
-<tr><td>Health window</td><td>Process stability checked after each release.</td></tr>
-<tr><td>Rollback</td><td>The most recent releases are kept.</td></tr>
-</table>
-<p>Tests run on every pull request. A merge to the main branch deploys automatically if the gates pass.</p>
-
-<h2>11. Hosting</h2>
-<p>D.A.V.I.S. runs on a single ARM64 cloud VM under a process supervisor. The API, the vector store, the local model server and the queue listen on the loopback interface only, and the VM accepts no inbound service traffic from the internet. Traffic comes in through an outbound WhatsApp connection and signed deployment webhooks.</p>
-
-<footer>Architecture overview of D.A.V.I.S. by David Castellanos. It contains no credentials, addresses or personal data.</footer>
+<p class="dim" style="margin-top:3em">by David Castellanos. The repo and URL still say F.R.I.D.A.Y, the first name. A new name is coming.</p>
 </main>
 </body>
 </html>
