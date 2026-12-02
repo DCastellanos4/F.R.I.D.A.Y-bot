@@ -48,7 +48,7 @@ const SAFE_COMMAND_PATTERNS = [
   /^(ps|top)(\s+.*)?$/,
   /^(netstat|ss|lsof)(\s+.*)?$/,
   /^(cat|head|tail|more|less)(\s+.*)?$/,
-  /^(grep|egrep|fgrep|awk|cut|sort|uniq|wc|tr)(\s+.*)?$/,
+  /^(grep|egrep|fgrep|cut|sort|uniq|wc|tr)(\s+.*)?$/,
   /^pm2\s+(status|list|ls|show|describe|logs|monit|info)(\s+.*)?$/,
   /^docker\s+(ps|images|stats|logs|top|version|inspect|diff|port)(\s+.*)?$/,
   /^git\s+(status|log|diff|branch|remote|show|tag|rev-parse)(\s+.*)?$/,
@@ -253,6 +253,24 @@ export function classifyCommand(cmd) {
         reason: 'Command contains catastrophic or permanently forbidden pattern'
       };
     }
+  }
+
+  if (/[\r\n]/.test(trimmed) || /[<>]\(/.test(trimmed) || /(?:^|[^&>])&(?!&)/.test(trimmed)) {
+    return {
+      isCritical: true,
+      isForbidden: false,
+      level: 'CRITICAL',
+      reason: 'Command uses multi-line, process substitution, or background execution; requires authorization'
+    };
+  }
+
+  if (/(?:(?:^|[\s/\\])\.env(?:\.|\b)|id_rsa|id_ed25519|\.pem\b|authorized_keys)/i.test(trimmed)) {
+    return {
+      isCritical: true,
+      isForbidden: false,
+      level: 'CRITICAL',
+      reason: 'Command targets sensitive credential or key file; requires authorization'
+    };
   }
 
   // Split into compound subcommands

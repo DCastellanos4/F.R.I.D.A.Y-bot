@@ -1,4 +1,5 @@
 import http from 'http';
+import crypto from 'node:crypto';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { config } from './src/config/config.js';
@@ -60,10 +61,49 @@ if (process.env.STANDALONE_API === 'true') {
   iniciarSniperWatchdog();
 }
 
+const MAX_BODY_BYTES = 1024 * 1024;
+const OAUTH_RL_VENTANA_MS = 60 * 1000;
+const OAUTH_RL_MAX = 30;
+const oauthRateLimitMap = new Map();
+
+function permitirOAuthPorIp(req) {
+  const ip = String(req.headers['cf-connecting-ip'] || req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown').split(',')[0].trim();
+  const ahora = Date.now();
+  const prev = (oauthRateLimitMap.get(ip) || []).filter((ts) => (ahora - ts) < OAUTH_RL_VENTANA_MS);
+  if (prev.length >= OAUTH_RL_MAX) {
+    oauthRateLimitMap.set(ip, prev);
+    return false;
+  }
+  prev.push(ahora);
+  oauthRateLimitMap.set(ip, prev);
+  if (oauthRateLimitMap.size > 500) {
+    const first = oauthRateLimitMap.keys().next().value;
+    if (first !== undefined) oauthRateLimitMap.delete(first);
+  }
+  return true;
+}
+
+function compararTokenSeguro(recibido, esperado) {
+  if (typeof recibido !== 'string' || typeof esperado !== 'string' || !esperado) return false;
+  const bufA = Buffer.from(recibido, 'utf8');
+  const bufB = Buffer.from(esperado, 'utf8');
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
 function parsearBody(req) {
   return new Promise((resolve, reject) => {
     let body = '';
-    req.on('data', chunk => { body += chunk; });
+    let bytes = 0;
+    req.on('data', chunk => {
+      bytes += Buffer.isBuffer(chunk) ? chunk.length : Buffer.byteLength(String(chunk));
+      if (bytes > MAX_BODY_BYTES) {
+        reject(new Error('Payload demasiado grande'));
+        req.destroy();
+        return;
+      }
+      body += chunk;
+    });
     req.on('end', () => {
       try {
         resolve(JSON.parse(body || '{}'));
@@ -76,9 +116,12 @@ function parsearBody(req) {
 }
 
 export async function handleApiRequest(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Hub-Signature-256');
+  const corsOrigin = process.env.DAVIS_CORS_ORIGIN || '';
+  if (corsOrigin) {
+    res.setHeader('Access-Control-Allow-Origin', corsOrigin);
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Api-Token, X-Hub-Signature-256');
+  }
 
   if (req.method === 'OPTIONS') {
     res.writeHead(204);
@@ -94,6 +137,13 @@ export async function handleApiRequest(req, res) {
   }
 
   // OAuth2 Multi-Tenant 1-clic: inicio y callback de Google (Calendar / Gmail)
+  if (req.method === 'GET' && (url.pathname === '/oauth/google/start' || url.pathname === '/oauth/google/callback')) {
+    if (!permitirOAuthPorIp(req)) {
+      res.writeHead(429, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: false, error: 'Demasiadas peticiones OAuth. Intentalo en un minuto.' }));
+      return;
+    }
+  }
   if (req.method === 'GET' && url.pathname === '/oauth/google/start') {
     const tenantId = url.searchParams.get('tenantId') || 'propietario';
     const servicio = url.searchParams.get('servicio') || 'calendar';
@@ -214,9 +264,9 @@ export async function handleApiRequest(req, res) {
     res.end(JSON.stringify({ ok: false, error: 'API REST deshabilitada: define API_TOKEN en el entorno para habilitarla.' }));
     return;
   }
-  const authHeader = req.headers['authorization'] || '';
-  const tokenHeader = req.headers['x-api-token'] || '';
-  if (authHeader !== `Bearer ${apiToken}` && tokenHeader !== apiToken) {
+  const authHeader = String(req.headers['authorization'] || '');
+  const tokenHeader = String(req.headers['x-api-token'] || '');
+  if (!compararTokenSeguro(authHeader, `Bearer ${apiToken}`) && !compararTokenSeguro(tokenHeader, apiToken)) {
     res.writeHead(401, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ ok: false, error: 'Unauthorized' }));
     return;

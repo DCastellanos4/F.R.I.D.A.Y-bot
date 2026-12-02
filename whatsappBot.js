@@ -565,8 +565,8 @@ export async function procesarMensajesEntrantes(sock, { messages, type }, deps =
         console.log(`[WhatsApp Mensaje Externo] Recibido de +${remitenteLimpio}: ${remoteJid}`);
         const textoExterno = extraerTextoMensaje(msg);
 
-        // Flujo de Autoservicio / Onboarding Multi-Tenant (Tarea 2.5)
-        if (textoExterno && /^\/(registro|alta|crearcuenta)\b/i.test(textoExterno.trim()) && tenantsHabilitados()) {
+        // Flujo de Autoservicio / Onboarding Multi-Tenant (desactivado por defecto; activar con DAVIS_SELF_REGISTER=1)
+        if (textoExterno && process.env.DAVIS_SELF_REGISTER === '1' && /^\/(registro|alta|crearcuenta)\b/i.test(textoExterno.trim()) && tenantsHabilitados()) {
           const match = textoExterno.trim().match(/^\/(?:registro|alta|crearcuenta)\s+(.+)$/i);
           const nombreOrg = match ? match[1].trim() : `Negocio ${remitenteLimpio}`;
           const slugBase = 'tenant_' + nombreOrg.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').slice(0, 25);
