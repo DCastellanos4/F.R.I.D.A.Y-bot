@@ -7,11 +7,11 @@ import pino from 'pino';
 import qrcode from 'qrcode-terminal';
 import path from 'path';
 import fs from 'fs';
-import Database from 'better-sqlite3';
 import { fileURLToPath } from 'url';
 
 import { config } from './src/config/config.js';
 import { DATA_DIR } from './src/config/paths.js';
+import { handleOutreachLeadReply, markOutreachPromoVideoSent, PROMO_VIDEO_CAPTION } from './src/services/outreachReplyService.js';
 // El bot (capa de canal) ya no importa el cerebro: traduce cada mensaje de
 // Baileys al puerto de entrada InboundMessage y lo entrega al procesador
 // compuesto en la raiz de composicion, que inyecta los puertos de salida.
@@ -44,58 +44,6 @@ import { estadoTraductor, desactivarTraductor, traducir } from './src/services/t
 import { estadoEntrevista, responderEntrevista, terminarEntrevista } from './src/services/interviewService.js';
 import { mensajeErrorParaUsuario } from './src/services/errorSanitizerService.js';
 import { capturarPantallaWeb } from './src/services/browserService.js';
-
-function handleOutreachLeadReply(remitenteLimpio, textoExterno) {
-  const outreachDbPath = process.env.OUTREACH_DB_PATH || '/home/ubuntu/madrid-lead-outreach/data/outreach.db';
-  if (!fs.existsSync(outreachDbPath)) return null;
-  let odb;
-  try {
-    odb = new Database(outreachDbPath);
-    const digits = String(remitenteLimpio || '').replace(/\D/g, '');
-    const national = digits.startsWith('34') && digits.length === 11 ? digits.slice(2) : digits;
-    const lead = odb.prepare(`
-      SELECT id, name, city, status FROM leads
-      WHERE phone_normalized = ? OR phone_normalized = ? OR REPLACE(REPLACE(COALESCE(phone, ''), ' ', ''), '+34', '') = ?
-      LIMIT 1
-    `).get(digits, '34' + national, national);
-    if (!lead) return null;
-
-    const norm = String(textoExterno || '').trim().toLowerCase()
-      .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    const isRejected =
-      /^\s*(?:no|no gracias|no me interesa|no nos interesa|no estamos interesados|no necesito|no necesitamos|no hace falta|no queremos|ya tenemos|por ahora no|de momento no|ahora mismo no|prefiero a mano|baja|stop|dejad de escribir|no contactar)\b/i.test(norm) &&
-      norm.length < 120;
-    const cols = odb.prepare('PRAGMA table_info(leads)').all().map(c => c.name);
-    const hasReplyCols = cols.includes('reply_snippet') && cols.includes('opted_out_at');
-
-    if (isRejected) {
-      if (hasReplyCols) {
-        odb.prepare(`
-          UPDATE leads SET status = 'rejected', opted_out_at = COALESCE(opted_out_at, CURRENT_TIMESTAMP), opt_out_reason = 'whatsapp_rejected',
-          reply_channel = 'whatsapp', reply_snippet = ?, replied_at = CURRENT_TIMESTAMP, next_followup_at = NULL, next_retry_at = NULL WHERE id = ?
-        `).run(String(textoExterno).slice(0, 300), lead.id);
-      } else {
-        odb.prepare("UPDATE leads SET status = 'rejected' WHERE id = ?").run(lead.id);
-      }
-      return { matched: true, isOptOut: true, isRejected: true, lead };
-    }
-
-    if (hasReplyCols) {
-      odb.prepare(`
-        UPDATE leads SET status = 'replied', reply_channel = 'whatsapp', reply_snippet = ?,
-        replied_at = CURRENT_TIMESTAMP, next_followup_at = NULL WHERE id = ?
-      `).run(String(textoExterno).slice(0, 300), lead.id);
-    } else {
-      odb.prepare("UPDATE leads SET status = 'replied' WHERE id = ?").run(lead.id);
-    }
-    return { matched: true, isOptOut: false, lead };
-  } catch (err) {
-    console.error('[Outreach] Error comprobando lead en whatsappBot:', err.message);
-    return null;
-  } finally {
-    try { odb?.close(); } catch {}
-  }
-}
 
 import { isVipModeActive, shouldFilterMessage } from './src/services/vipFilterService.js';
 import { recordGroupMessage, generateGroupSummary, isDavidMentioned } from './src/services/groupSummarizerService.js';
@@ -612,12 +560,31 @@ Prueba a decirme:
           }
         }
         if (textoExterno) {
-          const outreachRes = handleOutreachLeadReply(remitenteLimpio, textoExterno);
+          const outreachRes = handleOutreachLeadReply(remitenteLimpio, textoExterno, { dataDir: DATA_DIR });
           if (outreachRes?.matched) {
             if (outreachRes.isOptOut) {
               console.log(`[Outreach WA] Opt-out de ${outreachRes.lead.name} (+${remitenteLimpio})`);
               await sock.sendMessage(remoteJid, { text: 'Entendido, disculpa las molestias. No volveremos a escribirte.' }, { quoted: msg });
               await enviarMensajeADavid(`[OUTREACH OPT-OUT] ${outreachRes.lead.name} (${outreachRes.lead.city}, +${remitenteLimpio}) pidió no recibir más mensajes:\n"${textoExterno}"`);
+            } else if (outreachRes.shouldSendVideo && outreachRes.videoPath) {
+              console.log(`[Outreach WA] Lead interesado ${outreachRes.lead.name} (+${remitenteLimpio}). Enviando vídeo promo...`);
+              try {
+                await sock.sendMessage(
+                  remoteJid,
+                  {
+                    video: fs.readFileSync(outreachRes.videoPath),
+                    mimetype: 'video/mp4',
+                    caption: PROMO_VIDEO_CAPTION,
+                  },
+                  { quoted: msg }
+                );
+                markOutreachPromoVideoSent(outreachRes.lead.id);
+                await enviarMensajeADavid(`[OUTREACH INTERESADO + VÍDEO ENVIADO] ${outreachRes.lead.name} (${outreachRes.lead.city}) respondió:\n"${textoExterno}"\n\nYa se le envió el vídeo promo. Escribirle: https://wa.me/${remitenteLimpio}`);
+              } catch (errVid) {
+                console.error(`[Outreach WA] Error enviando vídeo promo a +${remitenteLimpio}:`, errVid.message);
+                await sock.sendMessage(remoteJid, { text: 'Recibido. Aviso ahora mismo a David para que te escriba desde su WhatsApp personal (+34 635 60 56 05) con los detalles.' }, { quoted: msg });
+                await enviarMensajeADavid(`[OUTREACH RESPUESTA WA] ${outreachRes.lead.name} (${outreachRes.lead.city}) respondió:\n"${textoExterno}"\n\nEscribirle: https://wa.me/${remitenteLimpio}`);
+              }
             } else {
               console.log(`[Outreach WA] Respuesta de ${outreachRes.lead.name} (+${remitenteLimpio})`);
               await sock.sendMessage(remoteJid, { text: 'Recibido. Aviso ahora mismo a David para que te escriba desde su WhatsApp personal (+34 635 60 56 05) con los detalles.' }, { quoted: msg });
