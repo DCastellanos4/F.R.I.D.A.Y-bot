@@ -13,8 +13,8 @@
 import { recordGroupMessage, generateGroupSummary } from './groupSummarizerService.js';
 import { normalizarMarkdownWhatsApp } from './textFormatService.js';
 
-export const PATRON_MENCION_TEXTO = /@davis\b|^davis[,:\s]+/i;
-export const PATRON_RESUMEN_GRUPO = /^(?:davis\s+)?(?:resume(me)?|resumen|que\s+ha\s+pasado|que\s+paso|pasa\s+un\s+resumen)(?:\s+(?:del?|en\s+el)\s+grupo)?/i;
+export const PATRON_MENCION_TEXTO = /@(?:davis|ferralith)\b|^(?:davis|ferralith)[,:\s]+/i;
+export const PATRON_RESUMEN_GRUPO = /^(?:(?:davis|ferralith)\s+)?(?:resume(me)?|resumen|que\s+ha\s+pasado|que\s+paso|pasa\s+un\s+resumen)(?:\s+(?:del?|en\s+el)\s+grupo)?/i;
 
 /**
  * Determina si un mensaje entrante en un grupo va dirigido expresamente a D.A.V.I.S.
@@ -46,7 +46,7 @@ export function esMensajeParaDavisEnGrupo(msg, texto = '', opciones = {}) {
   }
 
   // Si se menciona el nombre clave davis en cualquier parte del texto entre signos
-  if (/\b@?davis\b/i.test(t)) {
+  if (/\b@?(?:davis|ferralith)\b/i.test(t)) {
     return true;
   }
 
@@ -61,9 +61,9 @@ export function esMensajeParaDavisEnGrupo(msg, texto = '', opciones = {}) {
  */
 export function limpiarMencionGrupo(texto = '') {
   return String(texto || '')
-    .replace(/^@davis\b[,:\s]*/i, '')
-    .replace(/^davis\b[,:\s]*/i, '')
-    .replace(/@davis\b/gi, '')
+    .replace(/^@(?:davis|ferralith)\b[,:\s]*/i, '')
+    .replace(/^(?:davis|ferralith)\b[,:\s]*/i, '')
+    .replace(/@(?:davis|ferralith)\b/gi, '')
     .trim();
 }
 
@@ -90,7 +90,7 @@ export async function procesarMensajeGrupo(sock, msg, texto, deps = {}) {
     console.warn('[GroupInteraction] Error registrando mensaje en buffer:', errRecord.message);
   }
 
-  // Comprobar si va dirigido a DAVIS
+  // Comprobar si va dirigido a Ferralith
   if (!esMensajeParaDavisEnGrupo(msg, texto, deps)) {
     return { gestionado: false, ignorado: true };
   }
@@ -98,7 +98,7 @@ export async function procesarMensajeGrupo(sock, msg, texto, deps = {}) {
   const remitenteJid = msg.key?.participant || remoteJid;
   const esDavid = typeof deps.esMensajeDeDavid === 'function' ? deps.esMensajeDeDavid(remitenteJid) : false;
 
-  console.log(`[WhatsApp Grupo] Mensaje dirigido a DAVIS en ${remoteJid} de ${remitenteJid} (David: ${esDavid})`);
+  console.log(`[WhatsApp Grupo] Mensaje dirigido a Ferralith en ${remoteJid} de ${remitenteJid} (David: ${esDavid})`);
 
   // Caso: Peticion de resumen del grupo
   if (PATRON_RESUMEN_GRUPO.test(texto.trim())) {

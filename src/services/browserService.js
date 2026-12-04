@@ -58,7 +58,7 @@ export function validarGuardarrailesNavegacion(url) {
       if (SEGMENTOS_PROHIBIDOS.has(segmento)) {
         return {
           permitido: false,
-          motivo: `Bloqueado por guardarrail de seguridad: la URL contiene la seccion "${segmento}", propia de login, compra o administracion. DAVIS opera en modo lectura publica segura.`
+          motivo: `Bloqueado por guardarrail de seguridad: la URL contiene la seccion "${segmento}", propia de login, compra o administracion. Ferralith opera en modo lectura publica segura.`
         };
       }
     }

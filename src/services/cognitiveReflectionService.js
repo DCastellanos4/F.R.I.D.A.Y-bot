@@ -419,7 +419,7 @@ export async function reflexionarYCriticarRespuesta({
       {
         role: 'system',
         content: [
-          'Eres el revisor critico interno de D.A.V.I.S.',
+          'Eres el revisor critico interno de Ferralith',
           'Refina el borrador final para el usuario basandote EXCLUSIVAMENTE en hechos reales observados.',
           'Reglas obligatorias:',
           '1. No inventes datos ni afirmes exitos que no consten en las herramientas.',

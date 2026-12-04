@@ -101,16 +101,16 @@ export function provisionarEstructuraArchivosTenant(tenantId, nombre = '', dataD
   if (!fs.existsSync(rutaBienvenida)) {
     const fechaIso = new Date().toISOString();
     const contenidoBienvenida = `---
-title: "Bienvenido a tu Second Brain de DAVIS"
+title: "Bienvenido a tu Second Brain de Ferralith"
 category: "bienvenida"
-tags: [inicio, configuracion, davis]
+tags: [inicio, configuracion, ferralith]
 author: "${nombre || tenantId}"
 created_at: "${fechaIso}"
 ---
 
-# Bienvenido a tu Segundo Cerebro de DAVIS
+# Bienvenido a tu Segundo Cerebro de Ferralith
 
-Este es tu espacio privado e independiente dentro de DAVIS.
+Este es tu espacio privado e independiente dentro de Ferralith.
 Todo el conocimiento que registres aquí se almacena de forma aislada y no es compartido con ningún otro tenant ni usuario.
 
 ## Capacidades de tu Second Brain:
@@ -119,7 +119,7 @@ Todo el conocimiento que registres aquí se almacena de forma aislada y no es co
 - **Gestión de Citas y Reservas**: Consulta de disponibilidad, reserva y cancelación en tiempo real.
 - **Finanzas y Hábitos**: Registro de gastos y seguimiento de rutinas.
 
-Para empezar, pídele a DAVIS:
+Para empezar, pídele a Ferralith:
 - "Guarda una nota sobre mi proyecto Alpha"
 - "Consulta las citas registradas"
 - "Recuérdame revisar las métricas mañana"

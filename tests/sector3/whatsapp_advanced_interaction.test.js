@@ -30,6 +30,7 @@ test('esMensajeParaDavisEnGrupo detecta menciones explicitas y filtra mensajes a
   // 1. Mencion textual con arroba
   const msg1 = { key: { remoteJid: grupoJid } };
   assert.equal(esMensajeParaDavisEnGrupo(msg1, '@davis como esta el servidor?'), true);
+  assert.equal(esMensajeParaDavisEnGrupo(msg1, '@ferralith como esta el servidor?'), true);
 
   // 2. Invocacion por prefijo con dos puntos
   assert.equal(esMensajeParaDavisEnGrupo(msg1, 'davis: cual es el estado?'), true);
@@ -64,6 +65,8 @@ test('limpiarMencionGrupo extrae el comando limpio sin la llamada inicial', () =
   assert.equal(limpiarMencionGrupo('@davis dime las notas de ayer'), 'dime las notas de ayer');
   assert.equal(limpiarMencionGrupo('davis: genera el reporte'), 'genera el reporte');
   assert.equal(limpiarMencionGrupo('@davis'), '');
+  assert.equal(limpiarMencionGrupo('@ferralith dime las notas'), 'dime las notas');
+  assert.equal(limpiarMencionGrupo('Ferralith: genera el reporte'), 'genera el reporte');
 });
 
 test('procesarMensajeGrupo registra mensaje y guarda silencio si no es llamado', async () => {

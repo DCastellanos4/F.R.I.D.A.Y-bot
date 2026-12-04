@@ -51,7 +51,7 @@ export function isDavidMentioned(text, mentionedJids = []) {
   const normalized = normalizeText(text);
 
   // 2. Menciones por nombre o acronimo del asistente
-  if (/\b(david|davis)\b/i.test(normalized)) {
+  if (/\b(david|davis|ferralith)\b/i.test(normalized)) {
     return true;
   }
   if (/\bd\.?a\.?v\.?i\.?s\.?\b/i.test(normalized)) {

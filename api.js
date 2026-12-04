@@ -667,6 +667,6 @@ const isPm2 = typeof process.env.pm_id !== 'undefined';
 if (!isTest && (isDirectRun || isPm2 || process.env.RUN_API_SERVER === 'true' || process.env.STANDALONE_API === 'true')) {
   const host=resolverHostApi();
   server.listen(PUERTO, host, () => {
-    console.log(`[Web] Servidor API de FRIDAY escuchando en loopback:${PUERTO}`);
+    console.log(`[Web] Servidor API de Ferralith escuchando en loopback:${PUERTO}`);
   });
 }
