@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { PROJECT_ROOT, DATA_DIR } from './paths.js';
+import { aplicarAliasEntorno } from './envCompat.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -37,6 +38,8 @@ const ficherosEnv = candidatosEnv.filter((p) => {
 });
 if (ficherosEnv.length > 0) {
   dotenv.config({ path: ficherosEnv, quiet: true });
+  // Los ficheros .env pueden traer nombres FERRALITH_*: alias a DAVIS_*.
+  aplicarAliasEntorno();
 }
 
 const hasCloudKey = Boolean(
