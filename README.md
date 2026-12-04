@@ -1,18 +1,16 @@
-# D.A.V.I.S. (Digital Autonomous Voice & Intelligence System)
-
 <p align="center">
-  <img src="assets/davis_avatar.jpg" alt="D.A.V.I.S. Tactical AI Assistant" width="180" style="border-radius: 50%;">
+  <img src="assets/ferralith-banner.png" alt="Ferralith: a hexagonal stone cut by a vein of iron. What it does, it writes down." width="720">
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
-  <a href="https://nodejs.org/"><img src="https://img.shields.io/badge/Node.js-20.x+-green.svg" alt="Node.js"></a>
-  <a href="https://ubuntu.com/"><img src="https://img.shields.io/badge/Platform-Linux%20ARM64%20%7C%20Ubuntu-orange.svg" alt="Platform"></a>
-  <a href="tests/run_all.js"><img src="https://img.shields.io/badge/Tests-804%20total%20%C2%B7%20802%20passed%20%C2%B7%202%20skipped-green.svg" alt="Tests"></a>
-  <a href="https://github.com/WhiskeySockets/Baileys"><img src="https://img.shields.io/badge/WhatsApp-Baileys%20MultiDevice-darkgreen.svg" alt="WhatsApp"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg?labelColor=34302B&color=CF7A45" alt="License: MIT"></a>
+  <a href="https://nodejs.org/"><img src="https://img.shields.io/badge/Node.js-20.x+-green.svg?labelColor=34302B&color=CF7A45" alt="Node.js"></a>
+  <a href="https://ubuntu.com/"><img src="https://img.shields.io/badge/Platform-Linux%20ARM64%20%7C%20Ubuntu-orange.svg?labelColor=34302B&color=CF7A45" alt="Platform"></a>
+  <a href="tests/run_all.js"><img src="https://img.shields.io/badge/Tests-804%20total%20%C2%B7%20802%20passed%20%C2%B7%202%20skipped-green.svg?labelColor=34302B&color=CF7A45" alt="Tests"></a>
+  <a href="https://github.com/WhiskeySockets/Baileys"><img src="https://img.shields.io/badge/WhatsApp-Baileys%20MultiDevice-darkgreen.svg?labelColor=34302B&color=CF7A45" alt="WhatsApp"></a>
 </p>
 
-Self-hosted personal AI assistant running 24/7 on an Oracle Cloud VPS under PM2. It pairs a sober J.A.R.V.I.S.-style persona (zero-emoji Spanish) with real SysAdmin and DevOps automation: WhatsApp multi-device chat over the native WebSocket protocol, multi-provider LLM tool calling, local Whisper.cpp voice transcription, Edge-TTS voice replies, and self-healing infrastructure watchdogs.
+**Ferralith** (code name D.A.V.I.S., the name the code and the bot persona still use) is a self-hosted personal AI assistant running 24/7 on an Oracle Cloud VPS under PM2. It pairs a sober J.A.R.V.I.S.-style persona (zero-emoji Spanish) with real SysAdmin and DevOps automation: WhatsApp multi-device chat over the native WebSocket protocol, multi-provider LLM tool calling, local Whisper.cpp voice transcription, Edge-TTS voice replies, and self-healing infrastructure watchdogs.
 
 **What it solves:** one WhatsApp chat as the control surface for one person's digital operations - messaging, reminders, a personal knowledge base, media downloads and administration of a real Linux server, with automated CI quality gates on every push (critical battery at 100%, full suite at 95% or better).
 
@@ -23,6 +21,7 @@ Self-hosted personal AI assistant running 24/7 on an Oracle Cloud VPS under PM2.
 ## Architecture at a Glance
 
 ```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#34302B","primaryTextColor":"#E8E0D0","primaryBorderColor":"#CF7A45","lineColor":"#A59C8E","fontFamily":"Georgia, serif"}}}%%
 flowchart LR
     WA["WhatsApp Multi-Device (Baileys)"] --> Bot["whatsappBot.js"]
     API["api.js: REST + GitHub webhook"] --> Agent

@@ -3,65 +3,79 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>D.A.V.I.S. - an AI agent on WhatsApp</title>
+<title>Ferralith - an AI agent on WhatsApp</title>
+<meta name="description" content="Ferralith: a personal AI agent that lives in WhatsApp. What it does, it writes down.">
+<meta name="theme-color" content="#1D1A17">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <style>
-:root{--ink:#16140f;--paper:#e9e4d3;--dim:#6f6a58;--sig:#c2410c}
+@font-face{font-family:"FL Archivo Black";src:url(assets/fonts/archivo-black-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"FL Newsreader";src:url(assets/fonts/newsreader-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+:root{--basalt:#1D1A17;--cal:#E8E0D0;--slate:#34302B;--sienna:#CF7A45;--ash:#A59C8E;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
 *{box-sizing:border-box}
-html{background:var(--paper);-webkit-text-size-adjust:100%}
-body{margin:0;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;color:var(--ink)}
-main{max-width:64ch;margin:0 auto;padding:36px 18px 72px}
-pre{margin:0;font:inherit;line-height:1.25;white-space:pre;overflow-x:auto;font-size:min(14px,3.15vw)}
-pre.word{color:var(--sig);font-size:min(22px,3.8vw);line-height:1.05;font-weight:700;margin:6px 0 18px}
-a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--sig);text-decoration-thickness:2px;text-underline-offset:3px}
-a:hover{background:var(--sig);color:var(--paper)}
-.dim{color:var(--dim)}
-.sig{color:var(--sig)}
-h2{font:inherit;font-weight:700;margin:2.4em 0 .6em;white-space:pre;overflow:hidden}
+html{background:var(--basalt);-webkit-text-size-adjust:100%}
+body{margin:0;font:18px/1.55 "FL Newsreader",Georgia,"Times New Roman",serif;color:var(--cal)}
+main{max-width:76ch;margin:0 auto;padding:40px 20px 80px}
+.logo{display:block;width:72px;height:72px;margin-bottom:18px}
+pre{margin:0;font:14px/1.3 var(--mono);white-space:pre;overflow-x:auto;color:var(--cal)}
+pre.word{font-size:min(15px,2.35vw);line-height:1.1;color:var(--cal);margin:0 0 22px;overflow:hidden}
+.tag{font:400 clamp(26px,5.6vw,38px)/1.1 "FL Archivo Black",Impact,sans-serif;letter-spacing:-.02em;margin:0 0 10px}
+.sub{color:var(--ash);margin:0}
+a{color:var(--sienna);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1.5px}
+a:hover{background:var(--sienna);color:var(--basalt)}
+.cta{display:block;margin:1.4em 0 .4em;padding:12px 14px;background:var(--slate);border-left:4px solid var(--sienna);font:600 14px/1.4 var(--mono);color:var(--sienna);text-decoration:none;width:fit-content;max-width:100%;overflow-wrap:anywhere}
+.cta:hover{background:var(--sienna);color:var(--basalt)}
+.dim{color:var(--ash)}
+h2{font:400 22px/1.2 "FL Archivo Black",Impact,sans-serif;letter-spacing:-.01em;margin:2.6em 0 .7em;color:var(--cal)}
+h2 .n{display:block;font:600 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--sienna);margin-bottom:8px}
+h3{font:400 17px/1.3 "FL Archivo Black",Impact,sans-serif;margin:1.7em 0 .2em;color:var(--cal)}
 p{margin:.5em 0}
-.cta{display:block;margin:1.2em 0;padding:10px 12px;border:2px solid var(--ink);font-weight:700;text-decoration:none;width:fit-content;max-width:100%}
-.cta:hover{background:var(--ink);color:var(--paper)}
-ul{list-style:none;padding:0;margin:.4em 0}
-li{padding-left:3ch;text-indent:-3ch;margin:.35em 0}
-h3{font:inherit;font-weight:700;margin:1.6em 0 .2em}
-.cost{color:var(--dim)}
-.cost::before{content:"";}
-li::before{content:"-> ";color:var(--sig)}
+.stats{background:var(--slate);padding:14px 16px;border-radius:6px}
+.mock{background:var(--slate);padding:14px 16px;border-radius:6px}
+ul{list-style:none;padding:0;margin:.6em 0}
+li{padding-left:2.2ch;text-indent:-2.2ch;margin:.4em 0}
+li::before{content:"\2192  ";color:var(--sienna);font-family:var(--mono);font-size:.85em}
+.cost{color:var(--ash);font-size:16px}
+.cost b{color:var(--sienna);font-weight:400;font-family:var(--mono);font-size:13px;letter-spacing:.06em;text-transform:uppercase}
+footer{margin-top:3.5em;color:var(--ash);font-size:15px;border-top:2px solid var(--slate);padding-top:14px}
+@media (max-width:480px){body{font-size:17px}pre{font-size:min(14px,3.05vw)}}
 </style>
 </head>
 <body>
 <main>
-<pre class="word" aria-label="D.A.V.I.S.">######    ##    ##  ##  ######  ######
-##  ##  ##  ##  ##  ##    ##    ##
-##  ##  ######  ##  ##    ##    ######
-##  ##  ##  ##  ##  ##    ##        ##
-######  ##  ##    ##    ######  ######</pre>
-<p>An AI agent that lives in WhatsApp.<br>Multi-tenant. ~180 tools. Runs in production.</p>
+<img class="logo" src="assets/veta.svg" alt="Ferralith logo: a hexagonal stone cut by a vein of iron">
+<pre class="word" aria-label="Ferralith">######  ######  ######  ######  ######  ##      ######  ######  ##  ##
+##      ##      ##  ##  ##  ##  ##  ##  ##        ##      ##    ##  ##
+######  ######  ######  ######  ######  ##        ##      ##    ######
+##      ##      ####    ####    ##  ##  ##        ##      ##    ##  ##
+##      ######  ##  ##  ##  ##  ##  ##  ######  ######    ##    ##  ##</pre>
+<p class="tag">What it does, it writes down.</p>
+<p class="sub">A personal AI agent that lives in WhatsApp.<br>Multi-tenant. ~180 tools. Runs in production.</p>
 
 <a class="cta" href="https://wa.me/34711222006">[ OPEN IN WHATSAPP -> +34 711 22 20 06 ]</a>
 <p class="dim">Message the number to get your own tenant.</p>
 
-<h2><span class="sig">##</span> NUMBERS</h2>
-<pre>
- ~180  tools      (162 native, 21 MCP)
+<h2><span class="n">Entry 01</span>Numbers</h2>
+<pre class="stats">
+ ~180  tools
     5  MCP servers
   186  test files
- ~48k  lines of code
+ ~49k  lines of code in src/
 </pre>
 
-<h2><span class="sig">##</span> IN USE <span class="dim">(illustrative)</span></h2>
-<pre>
-+--------------------------------------+
-| me    next train to Madrid?          |
-| davis C-3 08:14, live feed, +2 min   |
-|                                      |
-| me    remember: dentist 14 Dec       |
-| davis saved.                         |
-|                                      |
-| me    [photo: receipt]               |
-| davis 12.40 EUR, groceries. Save?    |
-| me    yes                            |
-| davis saved.                         |
-+--------------------------------------+
+<h2><span class="n">Entry 02</span>In use <span class="dim">(illustrative)</span></h2>
+<pre class="mock">
++--------------------------------------------+
+| me         next train to Madrid?           |
+| ferralith  C-3 08:14, live feed, +2 min    |
+|                                            |
+| me         remember: dentist 14 Dec        |
+| ferralith  saved.                          |
+|                                            |
+| me         [photo: receipt]                |
+| ferralith  12.40 EUR, groceries. Save?     |
+| me         yes                             |
+| ferralith  saved.                          |
++--------------------------------------------+
 </pre>
 <ul>
   <li>Live Renfe and EMT data, marked live or scheduled.</li>
@@ -71,7 +85,7 @@ li::before{content:"-> ";color:var(--sig)}
   <li>Ask "how did you get that?" and it shows its tool trace.</li>
 </ul>
 
-<h2><span class="sig">##</span> HOW IT WORKS</h2>
+<h2><span class="n">Entry 03</span>How it works</h2>
 <pre>
   WhatsApp / REST
         |
@@ -93,46 +107,46 @@ li::before{content:"-> ";color:var(--sig)}
   <li>Socket-level SSRF check in the fetch helper, phone numbers masked before the model, encrypted backups before every deploy.</li>
 </ul>
 
-<h2><span class="sig">##</span> DECISIONS</h2>
+<h2><span class="n">Entry 04</span>Decisions</h2>
 <div class="dec">
 <h3>1. PII never leaves unmasked, and fails closed</h3>
 <p>Phones, IDs, IBANs, cards and emails are masked before any text goes to the LLM provider, and restored locally. The token map lives per request.</p>
-<p class="cost">cost: if the masker fails, the call is not sent. No streaming. Availability loses, privacy wins.</p>
+<p class="cost"><b>Cost</b> if the masker fails, the call is not sent. No streaming. Availability loses, privacy wins.</p>
 
 <h3>2. Tenants stay shut until isolation is proven</h3>
 <p>Non-owner tenants reach the LLM only if a constant in the code (isolation complete) and a runtime switch are both on. An env var alone cannot open it.</p>
-<p class="cost">cost: slower rollout. Chosen so a prompt can never carry another user's data.</p>
+<p class="cost"><b>Cost</b> slower rollout. Chosen so a prompt can never carry another user's data.</p>
 
 <h3>3. Deploys are gated, locked and backed up</h3>
 <p>Critical tests: all run, 0 failures, 0 skipped (a skip counts as a failure). Full suite: 95% or more. An encrypted snapshot (AES-256-GCM, self-verified) is mandatory before release, one deploy at a time (lock), then a health check.</p>
-<p class="cost">cost: a flaky critical test blocks a release. Accepted on purpose.</p>
+<p class="cost"><b>Cost</b> a flaky critical test blocks a release. Accepted on purpose.</p>
 
 <h3>4. Tool catalog cut to under 128 per request</h3>
 <p>The provider caps tools per request, and ~180 exist. An intent router sends only one domain's tools, and the five MCP servers load on demand.</p>
-<p class="cost">cost: a misrouted intent hides the right tool. Mitigated with tool discovery and retry.</p>
+<p class="cost"><b>Cost</b> a misrouted intent hides the right tool. Mitigated with tool discovery and retry.</p>
 
 <h3>5. Free LLM tier, with a model fallback</h3>
 <p>Groq free tier, no paid provider by decision. On quota or transient errors a router drops to the smaller model and resumes from the failed round without re-running executed tools.</p>
-<p class="cost">cost: 8,000 tokens per minute shared by every call. Quality drops on fallback, and the reply says so.</p>
+<p class="cost"><b>Cost</b> 8,000 tokens per minute shared by every call. Quality drops on fallback, and the reply says so.</p>
 
 <h3>6. Durable queue: built, not switched on</h3>
 <p>Intake writes an atomic outbox, then a durable queue feeds the worker. It is behind a flag and off in production for now. The Redis mode never falls back silently to SQLite.</p>
-<p class="cost">cost: no crash-safe intake yet. Activation needs its own reviewed window.</p>
+<p class="cost"><b>Cost</b> no crash-safe intake yet. Activation needs its own reviewed window.</p>
 </div>
 
-<h2><span class="sig">##</span> NEXT <span class="dim">(not live yet, about a week)</span></h2>
+<h2><span class="n">Entry 05</span>Next <span class="dim">(not live yet, about a week)</span></h2>
 <ul>
   <li>Business tenants: reception mode for small shops.</li>
   <li>Multi-session conversations.</li>
 </ul>
 
-<h2><span class="sig">##</span> LINKS</h2>
+<h2><span class="n">Entry 06</span>Links</h2>
 <ul>
   <li><a href="https://github.com/DCastellanos4/F.R.I.D.A.Y-bot">source code</a></li>
   <li><a href="https://wa.me/34711222006">try it on WhatsApp</a></li>
 </ul>
 
-<p class="dim" style="margin-top:3em">by David Castellanos. The repo and URL still say F.R.I.D.A.Y, the first name. A new name is coming.</p>
+<footer>by David Castellanos. The bot, the code and the repo URL still say D.A.V.I.S. and F.R.I.D.A.Y, its earlier names.</footer>
 </main>
 </body>
 </html>
