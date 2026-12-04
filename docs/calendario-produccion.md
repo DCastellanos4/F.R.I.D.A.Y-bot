@@ -4,7 +4,7 @@ Especificacion tecnica y funcional para llevar la integracion exclusiva de Googl
 
 ## 1. Correcciones criticas previas a produccion
 
-### 1.1 Ruta determinista de consulta diaria (`src/core/jarvisAgent.js`)
+### 1.1 Ruta determinista de consulta diaria (`src/core/ferralithAgent.js`)
 - **Multi-tenant con RBAC:** Eliminar el bloqueo fijo `tenantId !== 'propietario'`. En su lugar, validar con `puedeEjecutarHerramienta({ tenantId, herramienta: 'consultar_eventos', rolDe, permisosDe, permitidasUsuario })`.
 - **OAuth del tenant:** Usar siempre `depsCalendarioDe(opciones)` para resolver el `refresh_token` cifrado en SQLite del tenant activo.
 - **Zona horaria `Europe/Madrid`:** Calcular el inicio (`00:00:00`) y fin (`23:59:59`) del dia actual en `Europe/Madrid` (independiente de la zona UTC del VPS) y formatear las horas con `timeZone: 'Europe/Madrid'`.

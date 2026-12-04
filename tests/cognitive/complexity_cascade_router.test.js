@@ -7,7 +7,7 @@ import {
   resolverModeloNivel
 } from '../../src/core/complexityCascadeRouter.js';
 import { MODELO_FALLBACK_ROBUSTO } from '../../src/core/routerLLM.js';
-import { consultarJarvis } from '../../src/core/jarvisAgent.js';
+import { consultarFerralith } from '../../src/core/ferralithAgent.js';
 import { explicarUltimoRecorrido } from '../../src/services/traceService.js';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -60,7 +60,7 @@ test('resolverModeloNivel aplica destierro de Qwen y aplicarSugerenciaCascada re
   assert.equal(pExplicito.model, 'custom-model');
 });
 
-test('consultarJarvis registra traza.complejidad y escala a Nivel 2 tras error de herramienta', async () => {
+test('consultarFerralith registra traza.complejidad y escala a Nivel 2 tras error de herramienta', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'davis-cascade-'));
   let rondaLlm = 0;
   const fakeChat = async () => {
@@ -79,7 +79,7 @@ test('consultarJarvis registra traza.complejidad y escala a Nivel 2 tras error d
     };
   };
 
-  const res = await consultarJarvis('que tiempo hace en Madrid', [], {
+  const res = await consultarFerralith('que tiempo hace en Madrid', [], {
     chatCompletion: fakeChat,
     chatId: 'cascade-test-chat',
     carpetaTrazas: dir,

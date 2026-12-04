@@ -27,7 +27,7 @@
 flowchart LR
     WA["WhatsApp Multi-Device (Baileys)"] --> Bot["whatsappBot.js"]
     API["api.js: REST + GitHub webhook"] --> Agent
-    Bot --> Agent["jarvisAgent.js: LLM + tool orchestration"]
+    Bot --> Agent["ferralithAgent.js: LLM + tool orchestration"]
     Agent --> S1["Sector 1: WhatsApp, voice and media"]
     Agent --> S2["Sector 2: DevOps and SysAdmin"]
     Agent --> KG["Knowledge Graph Multi-Tenant (SQLite)"]

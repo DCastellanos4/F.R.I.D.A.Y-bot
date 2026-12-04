@@ -169,23 +169,23 @@ test('concurrencia multiproceso: 4 procesos x 20 intentos con limite 30 => EXACT
 test('agente: controlUso inyectado deniega a un tenant ANTES del LLM; el propietario no se consulta; sin controlador no cambia nada; error del controlador = denegado', async () => {
   const DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'davis-lim-ag-'));
   process.env.DAVIS_DATA_DIR = DIR;
-  const { consultarJarvisEnAmbito } = await import('../../src/core/jarvisAgent.js');
+  const { consultarFerralithEnAmbito } = await import('../../src/core/ferralithAgent.js');
   let llamadasLlm = 0;
   const chatCompletion = async () => { llamadasLlm++; return { model: 'stub', message: { role: 'assistant', content: 'ok' } }; };
-  const r1 = await consultarJarvisEnAmbito('hola', [], { tenantId: 'sint-a', chatId: 'c', chatCompletion, controlUso: { autorizar: () => ({ permitido: false, motivo: 'cuota_diaria' }) } });
+  const r1 = await consultarFerralithEnAmbito('hola', [], { tenantId: 'sint-a', chatId: 'c', chatCompletion, controlUso: { autorizar: () => ({ permitido: false, motivo: 'cuota_diaria' }) } });
   assert.match(String(r1), /Limite de uso/); assert.equal(llamadasLlm, 0);
-  const r2 = await consultarJarvisEnAmbito('hola', [], { tenantId: 'sint-a', chatId: 'c', chatCompletion, controlUso: { autorizar: () => { throw new Error('x'); } } });
+  const r2 = await consultarFerralithEnAmbito('hola', [], { tenantId: 'sint-a', chatId: 'c', chatCompletion, controlUso: { autorizar: () => { throw new Error('x'); } } });
   assert.match(String(r2), /Limite de uso/); assert.equal(llamadasLlm, 0, 'fail-closed ante error');
   let consultas = 0;
-  await consultarJarvisEnAmbito('hola', [], { chatId: 'c', chatCompletion, controlUso: { autorizar: () => { consultas++; return { permitido: false }; } } });
+  await consultarFerralithEnAmbito('hola', [], { chatId: 'c', chatCompletion, controlUso: { autorizar: () => { consultas++; return { permitido: false }; } } });
   assert.equal(consultas, 0, 'el propietario no pasa por el controlador'); assert.ok(llamadasLlm >= 1);
   const antes = llamadasLlm;
-  await consultarJarvisEnAmbito('hola', [], { tenantId: 'sint-a', chatId: 'c', chatCompletion, controlUso: { autorizar: () => ({ permitido: true }) } });
+  await consultarFerralithEnAmbito('hola', [], { tenantId: 'sint-a', chatId: 'c', chatCompletion, controlUso: { autorizar: () => ({ permitido: true }) } });
   assert.ok(llamadasLlm > antes, 'permitido: llega al LLM');
 });
 
 test('E2E agente + controlador SQLite + libro real: usage del modelo agota cuota, siguiente peticion no llama al LLM', async () => {
-  const { consultarJarvisEnAmbito } = await import('../../src/core/jarvisAgent.js');
+  const { consultarFerralithEnAmbito } = await import('../../src/core/ferralithAgent.js');
   const { registrarStoreUsoPorDefecto } = await import('../../src/services/usageLedgerService.js');
   const { db, uso, lim } = montar();
   lim.configurar('sint-a', { tokensDia: 10 });
@@ -194,18 +194,18 @@ test('E2E agente + controlador SQLite + libro real: usage del modelo agota cuota
   const chatCompletion = async () => { llamadas++; return { model: 'stub', usage: { prompt_tokens: 10, completion_tokens: 1 }, message: { role: 'assistant', content: 'ok' } }; };
   try {
     const opts = { tenantId: 'sint-a', chatId: 'quota-e2e', chatCompletion, controlUso: lim };
-    await consultarJarvisEnAmbito('hola', [], opts);
+    await consultarFerralithEnAmbito('hola', [], opts);
     assert.ok(llamadas >= 1);
     const antes = llamadas;
     assert.ok(uso.rango('sint-a', '2000-01-01', '2100-12-31').entrada >= 10);
-    const r = await consultarJarvisEnAmbito('hola otra vez', [], opts);
+    const r = await consultarFerralithEnAmbito('hola otra vez', [], opts);
     assert.match(String(r), /Limite de uso/);
     assert.equal(llamadas, antes);
   } finally { registrarStoreUsoPorDefecto(null); db.close(); }
 });
 
 test('cuota por llamada: primera ronda/toolcall agota cuota; no hay segunda llamada, ni en servicios secundarios; owner exento', async () => {
-  const { consultarJarvisEnAmbito } = await import('../../src/core/jarvisAgent.js');
+  const { consultarFerralithEnAmbito } = await import('../../src/core/ferralithAgent.js');
   const { registrarStoreUsoPorDefecto } = await import('../../src/services/usageLedgerService.js');
   const { db, uso, lim } = montar();
   lim.configurar('sint-a', { tokensDia: 10, peticionesMinuto: 1 });
@@ -218,7 +218,7 @@ test('cuota por llamada: primera ronda/toolcall agota cuota; no hay segunda llam
     } };
   };
   try {
-    await consultarJarvisEnAmbito('busca en mis recuerdos el tesoro azul zeta', [], {
+    await consultarFerralithEnAmbito('busca en mis recuerdos el tesoro azul zeta', [], {
       tenantId: 'sint-a', chatId: 'cuota-rondas', rolDeTenant: () => 'usuario',
       permitidasUsuario: ['buscar_recuerdo_semantico'], controlUso: lim, chatCompletion
     });
@@ -227,13 +227,13 @@ test('cuota por llamada: primera ronda/toolcall agota cuota; no hay segunda llam
     assert.deepEqual(filas, [{ modelo: 'modelo-efectivo', entrada: 9, salida: 1 }]);
     assert.equal(db.prepare("SELECT SUM(n) n FROM tenant_peticiones WHERE tenant_id='sint-a'").get().n, 1, 'ritmo por consulta, no por ronda');
     let ownerLlamadas = 0;
-    await consultarJarvisEnAmbito('hola', [], { chatId: 'owner-exento', controlUso: { autorizar: () => { throw new Error('owner no debe consultarlo'); } }, chatCompletion: async () => { ownerLlamadas++; return { model: 'o', message: { role: 'assistant', content: 'ok' } }; } });
+    await consultarFerralithEnAmbito('hola', [], { chatId: 'owner-exento', controlUso: { autorizar: () => { throw new Error('owner no debe consultarlo'); } }, chatCompletion: async () => { ownerLlamadas++; return { model: 'o', message: { role: 'assistant', content: 'ok' } }; } });
     assert.ok(ownerLlamadas >= 1);
   } finally { registrarStoreUsoPorDefecto(null); db.close(); }
 });
 
 test('tenant con cuota serializa medicion pendiente: concurrente no llama al proveedor; postuso puede superar umbral en una llamada', async () => {
-  const { consultarJarvisEnAmbito } = await import('../../src/core/jarvisAgent.js');
+  const { consultarFerralithEnAmbito } = await import('../../src/core/ferralithAgent.js');
   const { registrarStoreUsoPorDefecto } = await import('../../src/services/usageLedgerService.js');
   const { db, uso, lim } = montar();lim.configurar('sint-a', { tokensDia: 10 });registrarStoreUsoPorDefecto(uso);
   let llamadas = 0;let soltar;let arranco;
@@ -241,22 +241,22 @@ test('tenant con cuota serializa medicion pendiente: concurrente no llama al pro
   const chatCompletion = async () => {llamadas++;arranco();await barrera;return {model:'efectivo',usage:{prompt_tokens:19,completion_tokens:1},message:{role:'assistant',content:'ok'}};};
   try {
     const opts={tenantId:'sint-a',controlUso:lim,chatCompletion};
-    const primera=consultarJarvisEnAmbito('busca el contacto Ana',[],{...opts,chatId:'c1'});await inicio;
-    const segunda=await consultarJarvisEnAmbito('busca el contacto Ana',[],{...opts,chatId:'c2'});
+    const primera=consultarFerralithEnAmbito('busca el contacto Ana',[],{...opts,chatId:'c1'});await inicio;
+    const segunda=await consultarFerralithEnAmbito('busca el contacto Ana',[],{...opts,chatId:'c2'});
     assert.match(String(segunda),/Control de uso/);assert.equal(llamadas,1);soltar();await primera;
     assert.equal(db.prepare("SELECT SUM(entrada+salida) t FROM uso_tokens WHERE tenant_id='sint-a'").get().t,20,'postuso no reserva ni recorta respuesta');
-    assert.match(await consultarJarvisEnAmbito('hola',[],opts),/Limite de uso/);assert.equal(llamadas,1);
+    assert.match(await consultarFerralithEnAmbito('hola',[],opts),/Limite de uso/);assert.equal(llamadas,1);
   } finally {soltar();registrarStoreUsoPorDefecto(null);db.close();}
 });
 
 
 test('no propietario sin controlador: rechazo explicito antes de LLM/RAG; propietario sigue exento', async () => {
-  const { consultarJarvisEnAmbito } = await import('../../src/core/jarvisAgent.js');
+  const { consultarFerralithEnAmbito } = await import('../../src/core/ferralithAgent.js');
   let n = 0;
   const chatCompletion = async () => { n++; return { message: { content: 'ok' } }; };
-  const r = await consultarJarvisEnAmbito('hola', [], { tenantId: 'sint-a', chatCompletion });
+  const r = await consultarFerralithEnAmbito('hola', [], { tenantId: 'sint-a', chatCompletion });
   assert.match(String(r), /Control de uso no disponible/);
   assert.equal(n, 0);
-  await consultarJarvisEnAmbito('hola', [], { chatCompletion });
+  await consultarFerralithEnAmbito('hola', [], { chatCompletion });
   assert.ok(n >= 1);
 });

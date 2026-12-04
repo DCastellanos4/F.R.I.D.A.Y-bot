@@ -27,8 +27,8 @@ import {
 
 import {
   seleccionarHerramientasPorIntencion,
-  limpiarRespuestaJarvis
-} from '../src/core/jarvisAgent.js';
+  limpiarRespuestaFerralith
+} from '../src/core/ferralithAgent.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ARCHIVO_MENSAJES = path.join(__dirname, '..', 'data', 'scheduled_messages.json');
@@ -296,9 +296,9 @@ async function ejecutarPruebas() {
       assert.strictEqual(nombres.includes('programar_mensaje_whatsapp'), false);
     });
 
-    runTest('limpiarRespuestaJarvis elimina emojis y slop residual', () => {
+    runTest('limpiarRespuestaFerralith elimina emojis y slop residual', () => {
       const textoConEmojis = '\u23F0 Buenos días señor \u{1F916}, su mensaje ha sido programado con éxito. \u{1F44D}';
-      const limpio = limpiarRespuestaJarvis(textoConEmojis);
+      const limpio = limpiarRespuestaFerralith(textoConEmojis);
       assert.strictEqual(limpio.includes('\u23F0'), false);
       assert.strictEqual(limpio.includes('\u{1F916}'), false);
       assert.strictEqual(limpio.includes('\u{1F44D}'), false);

@@ -8,7 +8,7 @@ Politica de estilo: Cero emojis, castellano tecnico, contratos verificables
 
 ## 1. Proposito y Contexto
 
-Ferralith cuenta actualmente con 140 herramientas declaradas de forma monolitica en `src/core/tools.js` e integradas en `src/core/jarvisAgent.js`. Aunque existe un podador de intenciones (`src/services/specialistRouterService.js`), el catalogo completo excede el limite duro de 128 herramientas impuesto por APIs de proveedores en la nube (como OpenAI o Groq). Cuando el clasificador duda o se activa la red de seguridad, el catalogo se trunca de manera forzada.
+Ferralith cuenta actualmente con 140 herramientas declaradas de forma monolitica en `src/core/tools.js` e integradas en `src/core/ferralithAgent.js`. Aunque existe un podador de intenciones (`src/services/specialistRouterService.js`), el catalogo completo excede el limite duro de 128 herramientas impuesto por APIs de proveedores en la nube (como OpenAI o Groq). Cuando el clasificador duda o se activa la red de seguridad, el catalogo se trunca de manera forzada.
 
 Asimismo, la meta de comercializar Ferralith para verticales de negocio (por ejemplo, gestion de reservas y citas en comercios locales, monitorizacion de servidores DevOps o extraccion contable de facturas) exige que un cliente particular o comercio jamas cargue herramientas innecesarias de otros sectores.
 
@@ -27,7 +27,7 @@ Este documento formaliza la Especificacion de Requisitos del Sistema (ERS) para 
                                                v
                                 +-----------------------------+
                                 |  Orquestador Central        |
-                                |  (jarvisAgent.js)           |
+                                |  (ferralithAgent.js)           |
                                 +--------------+--------------+
                                                |
                      +-------------------------+-------------------------+

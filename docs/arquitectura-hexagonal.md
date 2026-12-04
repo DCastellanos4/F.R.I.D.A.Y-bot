@@ -14,7 +14,7 @@ adaptadores (implementaciones intercambiables).
                         v                              |
               +---------------------+   puertos de salida (interfaces):
               |  CORE (dominio)     |   LLMProviderPort, MemoryRepositoryPort,
-              |  jarvisAgent,       |   MessageChannelPort
+              |  ferralithAgent,       |   MessageChannelPort
               |  memoria, router,   |
               |  reglas de negocio  |
               +---------------------+

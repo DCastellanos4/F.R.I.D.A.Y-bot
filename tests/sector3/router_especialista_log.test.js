@@ -11,7 +11,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { enrutarYFiltrarHerramientas } from '../../src/services/specialistRouterService.js';
-import { herramientasJarvis } from '../../src/core/tools.js';
+import { herramientasFerralith } from '../../src/core/tools.js';
 
 test('El aviso "no existen en el catalogo" NO suena por herramientas reales no preseleccionadas', () => {
   const avisos = [];
@@ -19,7 +19,7 @@ test('El aviso "no existen en el catalogo" NO suena por herramientas reales no p
   console.warn = (...args) => avisos.push(args.join(' '));
   try {
     // Preseleccion minima, como la de una peticion real enrutada por regex.
-    const preseleccion = herramientasJarvis.slice(0, 2);
+    const preseleccion = herramientasFerralith.slice(0, 2);
     enrutarYFiltrarHerramientas('cual era el tono que te dije para el prototipo Zeta?', preseleccion);
   } finally {
     console.warn = original;
@@ -30,14 +30,14 @@ test('El aviso "no existen en el catalogo" NO suena por herramientas reales no p
 
 test('El aviso SI suena para un nombre configurado que falta en el catalogo completo', () => {
   // Sin inyeccion de configuracion, el camino real es una permitida que ya
-  // no existe en herramientasJarvis; aqui se verifica el criterio: solo
+  // no existe en herramientasFerralith; aqui se verifica el criterio: solo
   // pueden acusarse nombres ajenos al catalogo estatico completo.
-  const nombresCatalogo = new Set(herramientasJarvis.map((h) => h?.function?.name || h?.name));
+  const nombresCatalogo = new Set(herramientasFerralith.map((h) => h?.function?.name || h?.name));
   const avisos = [];
   const original = console.warn;
   console.warn = (...args) => avisos.push(args.join(' '));
   try {
-    enrutarYFiltrarHerramientas('haz commit de los cambios', herramientasJarvis);
+    enrutarYFiltrarHerramientas('haz commit de los cambios', herramientasFerralith);
   } finally {
     console.warn = original;
   }

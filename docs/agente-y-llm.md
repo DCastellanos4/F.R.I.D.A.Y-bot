@@ -1,6 +1,6 @@
 # Agente y LLM
 
-El cerebro es `src/core/jarvisAgent.js`: un bucle de rondas donde el modelo
+El cerebro es `src/core/ferralithAgent.js`: un bucle de rondas donde el modelo
 responde o invoca herramientas, y los resultados vuelven al contexto hasta
 cerrar la respuesta. Todo el acceso a modelo pasa por `src/core/llmService.js`.
 

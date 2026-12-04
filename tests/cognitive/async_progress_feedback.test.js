@@ -17,7 +17,7 @@ import {
   generarMensajeProgreso,
   crearMonitorProgresoTactico
 } from '../../src/services/asyncProgressFeedbackService.js';
-import { consultarJarvis } from '../../src/core/jarvisAgent.js';
+import { consultarFerralith } from '../../src/core/ferralithAgent.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '../..');
@@ -245,13 +245,13 @@ test('whatsappBot inyecta onProgresoTactico seguro usando canalWhatsapp y respet
   }
 });
 
-test('integracion consultarJarvis emite progreso tactico en consultas lentas pesadas y lo cancela en finally', async () => {
+test('integracion consultarFerralith emite progreso tactico en consultas lentas pesadas y lo cancela en finally', async () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'davis-progress-jarvis-'));
   const mensajesProgreso = [];
 
   try {
     // 1) Consulta pesada (noticias) lenta -> dispara onProgresoTactico una vez y guarda traza.progresoTacticoEmitido
-    const resLenta = await consultarJarvis('dime los titulares de noticias de hoy', [], {
+    const resLenta = await consultarFerralith('dime los titulares de noticias de hoy', [], {
       chatId: 'progress-int-slow',
       carpetaTrazas: tmpDir,
       rutaArchivoIdempotencia: path.join(tmpDir, 'idemp.json'),
@@ -273,7 +273,7 @@ test('integracion consultarJarvis emite progreso tactico en consultas lentas pes
 
     // 2) Consulta simple/chitchat -> estimacionMs (800ms) < umbral (1500ms), no emite aunque tarde 30ms
     const mensajesRapida = [];
-    const resRapida = await consultarJarvis('hola, que tal', [], {
+    const resRapida = await consultarFerralith('hola, que tal', [], {
       chatId: 'progress-int-fast',
       carpetaTrazas: tmpDir,
       rutaArchivoIdempotencia: path.join(tmpDir, 'idemp.json'),
@@ -294,7 +294,7 @@ test('integracion consultarJarvis emite progreso tactico en consultas lentas pes
 
     // 2b) Consulta pesada pero rapida -> finally cancela el timer antes del umbral
     const mensajesPesadaRapida = [];
-    const resPesadaRapida = await consultarJarvis('dime los titulares de noticias de hoy', [], {
+    const resPesadaRapida = await consultarFerralith('dime los titulares de noticias de hoy', [], {
       chatId: 'progress-int-fast-heavy',
       carpetaTrazas: tmpDir,
       rutaArchivoIdempotencia: path.join(tmpDir, 'idemp.json'),
@@ -313,7 +313,7 @@ test('integracion consultarJarvis emite progreso tactico en consultas lentas pes
     // 3) Error dentro de LLM -> finally cancela el timer antes del umbral
     const mensajesError = [];
     await assert.rejects(
-      () => consultarJarvis('dime los titulares de noticias de hoy', [], {
+      () => consultarFerralith('dime los titulares de noticias de hoy', [], {
         chatId: 'progress-int-err',
         carpetaTrazas: tmpDir,
         rutaArchivoIdempotencia: path.join(tmpDir, 'idemp.json'),

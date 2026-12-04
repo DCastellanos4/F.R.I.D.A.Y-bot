@@ -12,10 +12,10 @@ import {
   ejecutarWatchdogsSector2,
   setMockSocket
 } from '../../whatsappBot.js';
-import { herramientasJarvis } from '../../src/core/tools.js';
+import { herramientasFerralith } from '../../src/core/tools.js';
 import {
   seleccionarHerramientasPorIntencion
-} from '../../src/core/jarvisAgent.js';
+} from '../../src/core/ferralithAgent.js';
 import {
   enqueueAlert,
   drainAlerts,
@@ -334,7 +334,7 @@ describe('Sector 2 - Master Integration Test Suite', () => {
   });
 
   describe('Part 3: Cognitive Reasoning Engine Tool Registry', () => {
-    it('should register all 6 Sector 2 tools in herramientasJarvis with valid schemas and zero emojis', () => {
+    it('should register all 6 Sector 2 tools in herramientasFerralith with valid schemas and zero emojis', () => {
       const requiredTools = [
         'execute_bash_command',
         'generate_crypto_credential',
@@ -344,8 +344,8 @@ describe('Sector 2 - Master Integration Test Suite', () => {
       ];
 
       for (const toolName of requiredTools) {
-        const found = herramientasJarvis.find((h) => h.function.name === toolName);
-        assert.ok(found, `Tool ${toolName} must be registered in herramientasJarvis`);
+        const found = herramientasFerralith.find((h) => h.function.name === toolName);
+        assert.ok(found, `Tool ${toolName} must be registered in herramientasFerralith`);
         assert.strictEqual(found.type, 'function');
         assert.ok(typeof found.function.description === 'string');
         assert.ok(found.function.description.length > 10);
@@ -355,7 +355,7 @@ describe('Sector 2 - Master Integration Test Suite', () => {
     });
 
     it('should NOT register confirm_bash_otp: el modelo nunca puede confirmar sus propios comandos criticos', () => {
-      const found = herramientasJarvis.find((h) => h.function.name === 'confirm_bash_otp');
+      const found = herramientasFerralith.find((h) => h.function.name === 'confirm_bash_otp');
       assert.strictEqual(found, undefined);
     });
   });

@@ -15,7 +15,7 @@ process.env.DAVIS_HISTORY_DIR = path.join(dirEntorno, 'history');
 process.env.NODE_ENV = 'test';
 
 const bot = await import('../../whatsappBot.js');
-const { analizarIntencion } = await import('../../src/core/jarvisAgent.js');
+const { analizarIntencion } = await import('../../src/core/ferralithAgent.js');
 
 const JID_DAVID = '123456789012345@lid';
 const rutaIdeas = path.join(dirEntorno, 'ideas.json');
@@ -59,7 +59,7 @@ test('Entrada real: anotar idea escribe el archivo y responde (no la captura de 
     messages: [mensajeEntrante('anota esta idea: modo lectura para notas', 'DEV-1')]
   }, { chatCompletion: chatFalso, rutaArchivoIdeas: rutaIdeas });
   const texto = enviados[enviados.length - 1].payload.text;
-  assert.match(texto, /Anotada, David/, 'confirmacion de JARVIS, no "Apuntado" de notas');
+  assert.match(texto, /Anotada, David/, 'confirmacion de Ferralith, no "Apuntado" de notas');
   const guardadas = JSON.parse(fs.readFileSync(rutaIdeas, 'utf8'));
   assert.equal(guardadas.length, 1);
   assert.equal(guardadas[0].titulo, 'modo lectura para notas');

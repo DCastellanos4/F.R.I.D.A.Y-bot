@@ -94,7 +94,7 @@ Flujo de herramientas:
 
 ### Fase 2: WhatsApp Cloud API Oficial (+30 comercios)
 - Un unico endpoint `POST /webhooks/whatsapp` en `api.js` que resuelve `tenantId` a partir de `metadata.phone_number_id`.
-- Intercambiable en la capa de adaptadores sin modificar `jarvisAgent.js`, `calendarService.js` ni `rbacService.js`.
+- Intercambiable en la capa de adaptadores sin modificar `ferralithAgent.js`, `calendarService.js` ni `rbacService.js`.
 
 ---
 
@@ -106,7 +106,7 @@ Flujo de herramientas:
    - Tests unitarios y E2E de aislamiento multi-tenant de fichas.
 2. **Fase B — Modo `cliente_final` y Guardarrailes Marca Blanca:**
    - Soporte de `rol = 'cliente_final'` en `rbacService.js` (whitelist fija: `buscar_huecos_libres`, `crear_evento`).
-   - Via rapida marca blanca en `jarvisAgent.js` (prompt del comercio, 2 herramientas, sin memorias/router, guardarrailes de salida).
+   - Via rapida marca blanca en `ferralithAgent.js` (prompt del comercio, 2 herramientas, sin memorias/router, guardarrailes de salida).
    - Tests de seguridad (bloqueo de `consultar_eventos`, anti-fuga de marca Ferralith, anti-prompt-injection).
 3. **Fase C — Gestor Multi-Sesión WhatsApp + Human Takeover:**
    - `whatsappSessionManager.js` + endpoint de QR para comercios en `api.js`.

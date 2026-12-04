@@ -30,7 +30,7 @@ const ejecutores = {
   }
 };
 
-const { consultarJarvis } = await import('../src/core/jarvisAgent.js');
+const { consultarFerralith } = await import('../src/core/ferralithAgent.js');
 
 const opciones = {
   ejecutores,
@@ -45,7 +45,7 @@ async function caso(nombre, mensaje, historial) {
   llamadas.programar = []; llamadas.registrar = []; llamadas.otrasMutadoras = [];
   const t0 = Date.now();
   try {
-    const { respuesta, traza } = await consultarJarvis(mensaje, historial, opciones);
+    const { respuesta, traza } = await consultarFerralith(mensaje, historial, opciones);
     console.log(JSON.stringify({
       caso: nombre,
       ok: true,

@@ -90,7 +90,7 @@ test('Entrada real: la vigilancia solo se activa si David lo pide textualmente',
 });
 
 test('Router: un mensaje de procesos selecciona el catalogo del bloque sin safety net', async () => {
-  const { analizarIntencion } = await import('../../src/core/jarvisAgent.js');
+  const { analizarIntencion } = await import('../../src/core/ferralithAgent.js');
   const ruta = analizarIntencion('hay un proceso caido en el servidor');
   assert.equal(ruta.safetyNet, false);
   assert.ok(ruta.intenciones.includes('procesos'));

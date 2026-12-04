@@ -11,7 +11,7 @@
  *  - Circuito: un 429 con retry-after largo aparca el modelo; la siguiente
  *    consulta salta al respaldo sin gastar otra llamada en el primario.
  *  - 429 transitorio (retry-after corto): reintenta el mismo modelo.
- *  - Degradacion honesta: la respuesta de JARVIS declara el respaldo.
+ *  - Degradacion honesta: la respuesta de Ferralith declara el respaldo.
  *
  * Strict Policy: Zero Emojis.
  */
@@ -23,7 +23,7 @@ delete process.env.GROQ_MODELOS_RESPALDO;
 
 const { chatCompletion, reiniciarCircuitoModelos } = await import('../../src/core/llmService.js');
 const { mensajeErrorParaUsuario } = await import('../../src/services/errorSanitizerService.js');
-const { consultarJarvisAislado: consultarJarvis } = await import('../helpers/jarvisAislado.js');
+const { consultarFerralithAislado: consultarFerralith } = await import('../helpers/ferralithAislado.js');
 
 const { crearPresupuestoGroq } = await import('../../src/core/groqBudget.js');
 const presupuestosSimulados = new WeakMap();
@@ -171,8 +171,8 @@ test('Mensaje a David cuando TODOS los modelos estan sin cuota: honesto, sin tex
   assert.doesNotMatch(texto, /no se ha completado|ninguna accion/i, 'no afirma nada sobre acciones (no lo sabe desde aqui)');
 });
 
-test('Degradacion honesta en la respuesta de JARVIS: declara el respaldo y el motivo REAL (cuota)', async () => {
-  const r = await consultarJarvis('que tiempo hace en Madrid?', [], {
+test('Degradacion honesta en la respuesta de Ferralith: declara el respaldo y el motivo REAL (cuota)', async () => {
+  const r = await consultarFerralith('que tiempo hace en Madrid?', [], {
     chatCompletion: async () => ({
       message: { role: 'assistant', content: 'Soleado, 22 grados, senor.' },
       model: RESPALDO,
@@ -186,7 +186,7 @@ test('Degradacion honesta en la respuesta de JARVIS: declara el respaldo y el mo
 });
 
 test('Degradacion honesta: motivo temporal NO se declara como "sin cuota"', async () => {
-  const r = await consultarJarvis('que tiempo hace en Madrid?', [], {
+  const r = await consultarFerralith('que tiempo hace en Madrid?', [], {
     chatCompletion: async () => ({
       message: { role: 'assistant', content: 'Soleado, 22 grados, senor.' },
       model: RESPALDO,
@@ -199,7 +199,7 @@ test('Degradacion honesta: motivo temporal NO se declara como "sin cuota"', asyn
 });
 
 test('Sin failover la respuesta no lleva nota de degradacion', async () => {
-  const r = await consultarJarvis('que tiempo hace en Madrid?', [], {
+  const r = await consultarFerralith('que tiempo hace en Madrid?', [], {
     chatCompletion: async () => ({ message: { role: 'assistant', content: 'Soleado, 22 grados, senor.' } })
   });
   assert.doesNotMatch(r, /modelo de respaldo/);
@@ -251,7 +251,7 @@ test('Integrado: herramienta escribe -> 429 en sintesis 120b -> 20b completa; es
   const cliente = clienteIntegrado({ [PRIMARIO]: [PASO_TOOL_MEMORIA, error429(3600)], [RESPALDO]: ['Anotado, senor.'] }, registro);
   const rutaMem = `/tmp/test-failover-mem-a-${process.pid}.json`;
   try { fs.unlinkSync(rutaMem); } catch { /* nada */ }
-  const r = await consultarJarvis('recuerda que la clave failover xyz es 42', [], {
+  const r = await consultarFerralith('recuerda que la clave failover xyz es 42', [], {
     chatCompletion: chatConRouterReal(cliente),
     memoryRepository: { guardar: (datos) => guardarMemoria({ ...datos, rutaArchivo: rutaMem }) }
   });
@@ -272,7 +272,7 @@ test('Integrado: herramienta escribe y TODOS los modelos caen despues; contador=
   const cliente = clienteIntegrado({ [PRIMARIO]: [PASO_TOOL_MEMORIA, error429(3600)], [RESPALDO]: [error429(3600)] }, registro);
   const rutaMem = `/tmp/test-failover-mem-b-${process.pid}.json`;
   try { fs.unlinkSync(rutaMem); } catch { /* nada */ }
-  const r = await consultarJarvis('recuerda que la clave failover xyz es 42', [], {
+  const r = await consultarFerralith('recuerda que la clave failover xyz es 42', [], {
     chatCompletion: chatConRouterReal(cliente),
     memoryRepository: { guardar: (datos) => guardarMemoria({ ...datos, rutaArchivo: rutaMem }) }
   });
@@ -291,7 +291,7 @@ test('Integrado: TODOS los modelos caen SIN ninguna herramienta previa: mensaje 
   reiniciarCircuitoModelos();
   const registro = [];
   const cliente = clienteIntegrado({ [PRIMARIO]: [error429(3600)], [RESPALDO]: [error429(3600)] }, registro);
-  const r = await consultarJarvis('que tiempo hace en Madrid?', [], { chatCompletion: chatConRouterReal(cliente) });
+  const r = await consultarFerralith('que tiempo hace en Madrid?', [], { chatCompletion: chatConRouterReal(cliente) });
   assert.match(r, /No se ha completado ninguna accion/, 'cierto aqui: nada se ejecuto');
   assert.match(r, /intentelo de nuevo/i, 'aqui SI se invita a reintentar');
 });
@@ -301,7 +301,7 @@ test('Integrado: consulta sin efectos + caida total -> se entrega el dato dispon
   const registro = [];
   const pasoConsulta = { role: 'assistant', content: '', tool_calls: [{ id: 'c1', type: 'function', function: { name: 'buscar_memoria', arguments: { consulta: 'talla de zapatillas' } } }] };
   const cliente = clienteIntegrado({ [PRIMARIO]: [pasoConsulta, error429(3600)], [RESPALDO]: [error429(3600)] }, registro);
-  const r = await consultarJarvis('que talla de zapatillas tengo guardada?', [], {
+  const r = await consultarFerralith('que talla de zapatillas tengo guardada?', [], {
     chatCompletion: chatConRouterReal(cliente),
     memoryRepository: { buscar: () => [] }
   });
@@ -314,7 +314,7 @@ test('Integrado: payload de FALLO con resultado ok NO se declara como efecto', a
   reiniciarCircuitoModelos();
   const registro = [];
   const cliente = clienteIntegrado({ [PRIMARIO]: [PASO_TOOL_MEMORIA, error429(3600)], [RESPALDO]: [error429(3600)] }, registro);
-  const r = await consultarJarvis('recuerda que la clave failover xyz es 42', [], {
+  const r = await consultarFerralith('recuerda que la clave failover xyz es 42', [], {
     chatCompletion: chatConRouterReal(cliente),
     memoryRepository: { guardar: () => ({ ok: false, error: 'disco lleno' }) }
   });
@@ -328,7 +328,7 @@ test('Integrado: consulta -> sintesis VACIA (20b): datos directos, sin insinuar 
   const pasoConsulta = { role: 'assistant', content: '', tool_calls: [{ id: 'c1', type: 'function', function: { name: 'buscar_memoria', arguments: { consulta: 'talla de zapatillas' } } }] };
   const sintesisVacia = { role: 'assistant', content: '' };
   const cliente = clienteIntegrado({ [PRIMARIO]: [pasoConsulta, sintesisVacia] }, registro);
-  const r = await consultarJarvis('que talla de zapatillas tengo guardada?', [], {
+  const r = await consultarFerralith('que talla de zapatillas tengo guardada?', [], {
     chatCompletion: chatConRouterReal(cliente),
     memoryRepository: { buscar: () => [{ sujeto: 'talla zapatillas', dato: '44', fechaLocal: '08/11/2026, 10:00' }] }
   });
@@ -341,7 +341,7 @@ test('Integrado: consulta -> sintesis con cuota AGOTADA: datos directos, sin inv
   const registro = [];
   const pasoConsulta = { role: 'assistant', content: '', tool_calls: [{ id: 'c1', type: 'function', function: { name: 'buscar_memoria', arguments: { consulta: 'talla de zapatillas' } } }] };
   const cliente = clienteIntegrado({ [PRIMARIO]: [pasoConsulta, error429(3600)], [RESPALDO]: [error429(3600)] }, registro);
-  const r = await consultarJarvis('que talla de zapatillas tengo guardada?', [], {
+  const r = await consultarFerralith('que talla de zapatillas tengo guardada?', [], {
     chatCompletion: chatConRouterReal(cliente),
     memoryRepository: { buscar: () => [{ sujeto: 'talla zapatillas', dato: '44', fechaLocal: '08/11/2026, 10:00' }] }
   });

@@ -8,7 +8,7 @@
  */
 
 import assert from 'node:assert/strict';
-import { consultarJarvis, describirErrorHerramienta } from '../src/core/jarvisAgent.js';
+import { consultarFerralith, describirErrorHerramienta } from '../src/core/ferralithAgent.js';
 import {
   clasificarEspecialista,
   enrutarYFiltrarHerramientas,
@@ -76,7 +76,7 @@ async function test1_1_infinite_loop() {
     };
 
     let executedRounds = 0;
-    const res = await consultarJarvis('Que tiempo hace?', [], {
+    const res = await consultarFerralith('Que tiempo hace?', [], {
       chatCompletion: infiniteModel,
       maxRondasHerramientas: 5,
       ejecutores: {
@@ -132,7 +132,7 @@ async function test1_2_max_rondas_zero() {
     };
 
     let executedTools = 0;
-    const res = await consultarJarvis('Que tiempo hace?', [], {
+    const res = await consultarFerralith('Que tiempo hace?', [], {
       chatCompletion: mockModel,
       maxRondasHerramientas: 0,
       ejecutores: {
@@ -185,7 +185,7 @@ async function test1_3_invalid_tool_names() {
       return { message: { role: 'assistant', content: 'Entendido, esas herramientas no existen.' } };
     };
 
-    const res = await consultarJarvis('Que tiempo hace?', [], {
+    const res = await consultarFerralith('Que tiempo hace?', [], {
       chatCompletion: mockModel,
       retornarTraza: true
     });
@@ -230,7 +230,7 @@ async function test1_4_non_error_throws() {
       return { message: { role: 'assistant', content: 'Recibido error de string' } };
     };
 
-    const resA = await consultarJarvis('Que tiempo hace?', [], {
+    const resA = await consultarFerralith('Que tiempo hace?', [], {
       chatCompletion: modelA,
       ejecutores: {
         consultar_clima: () => { throw 'CRITICAL_STRING_FAILURE'; }
@@ -258,7 +258,7 @@ async function test1_4_non_error_throws() {
       return { message: { role: 'assistant', content: 'Recibido error numerico' } };
     };
 
-    const resB = await consultarJarvis('Que tiempo hace?', [], {
+    const resB = await consultarFerralith('Que tiempo hace?', [], {
       chatCompletion: modelB,
       ejecutores: {
         consultar_clima: () => { throw 503; }
@@ -286,7 +286,7 @@ async function test1_4_non_error_throws() {
       return { message: { role: 'assistant', content: 'Recibido error null' } };
     };
 
-    const resC = await consultarJarvis('Que tiempo hace?', [], {
+    const resC = await consultarFerralith('Que tiempo hace?', [], {
       chatCompletion: modelC,
       ejecutores: {
         consultar_clima: () => { throw null; }
@@ -314,7 +314,7 @@ async function test1_4_non_error_throws() {
       return { message: { role: 'assistant', content: 'Recibido error undefined' } };
     };
 
-    const resD = await consultarJarvis('Que tiempo hace?', [], {
+    const resD = await consultarFerralith('Que tiempo hace?', [], {
       chatCompletion: modelD,
       ejecutores: {
         consultar_clima: () => { throw undefined; }

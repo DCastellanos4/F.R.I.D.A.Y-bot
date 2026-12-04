@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizarMarkdownWhatsApp } from '../../src/services/textFormatService.js';
-import { consultarJarvisAislado as consultarJarvis } from '../helpers/jarvisAislado.js';
+import { consultarFerralithAislado as consultarFerralith } from '../helpers/ferralithAislado.js';
 
 test('normalizarMarkdownWhatsApp convierte **doble** a *simple* y respeta el resto', () => {
   assert.equal(normalizarMarkdownWhatsApp('Claro: **esto** y **aquello**.'), 'Claro: *esto* y *aquello*.');
@@ -20,7 +20,7 @@ const consultarPromptConfig = async () => {
     if (s) sys = s.content;
     return { message: { role: 'assistant', content: 'ok' } };
   };
-  await consultarJarvis('dime que cosas me faltan por configurar', [], {
+  await consultarFerralith('dime que cosas me faltan por configurar', [], {
     chatId: 'test-config-prompt@local',
     chatCompletion: chatFalso,
     ejecutores: new Proxy({}, { get: () => async () => 'OK' })

@@ -62,8 +62,8 @@ import {
   CRON_BACKUP_NOCTURNO_DEFECTO
 } from '../../src/services/backupScheduleService.js';
 
-import { herramientasJarvis, MAPA_INTENCION_HERRAMIENTAS, NOMBRES_HERRAMIENTAS_JARVIS } from '../../src/core/tools.js';
-import { consultarJarvis, analizarIntencion } from '../../src/core/jarvisAgent.js';
+import { herramientasFerralith, MAPA_INTENCION_HERRAMIENTAS, NOMBRES_HERRAMIENTAS_FERRALITH } from '../../src/core/tools.js';
+import { consultarFerralith, analizarIntencion } from '../../src/core/ferralithAgent.js';
 import { CLASIFICACION_HERRAMIENTAS } from '../../src/services/rbacService.js';
 
 describe('1. Knowledge Graph en SQLite con aislamiento multi-tenant', () => {
@@ -281,8 +281,8 @@ describe('2. Google Calendar bidireccional (crear, modificar, cancelar)', () => 
     assert.ok(llamadasApi.some((call) => call.method === 'PATCH'));
   });
 
-  it('despacho de herramientas crear_evento, modificar_evento y cancelar_evento en jarvisAgent', async () => {
-    const nombres = herramientasJarvis.map((h) => h.function.name);
+  it('despacho de herramientas crear_evento, modificar_evento y cancelar_evento en ferralithAgent', async () => {
+    const nombres = herramientasFerralith.map((h) => h.function.name);
     assert.ok(nombres.includes('crear_evento'));
     assert.ok(nombres.includes('modificar_evento'));
     assert.ok(nombres.includes('cancelar_evento'));
@@ -312,7 +312,7 @@ describe('2. Google Calendar bidireccional (crear, modificar, cancelar)', () => 
       };
     };
 
-    const salida = await consultarJarvis('agrega evento Demo Calendar', {
+    const salida = await consultarFerralith('agrega evento Demo Calendar', {
       chatCompletion: mockChat,
       googleCalendarToken: 'ya29.adv',
       fetchFnCalendar: async () => ({
@@ -409,7 +409,7 @@ describe('3. Viajes/transporte funcional (rutas, tarifas, vigilancia)', () => {
   });
 
   it('herramientas de viajes registradas y clasificadas en RBAC', () => {
-    const nombres = herramientasJarvis.map((h) => h.function.name);
+    const nombres = herramientasFerralith.map((h) => h.function.name);
     assert.ok(nombres.includes('vigilar_ruta'));
     assert.ok(nombres.includes('listar_rutas_vigiladas'));
     assert.ok(nombres.includes('cancelar_vigilancia_ruta'));
@@ -432,10 +432,10 @@ describe('4. GitHub autonomo tools', () => {
       'ejecutar_tarea_programacion'
     ];
 
-    const nombres = herramientasJarvis.map((h) => h.function.name);
+    const nombres = herramientasFerralith.map((h) => h.function.name);
     for (const h of herramientasGit) {
-      assert.ok(nombres.includes(h), `Herramienta ${h} debe existir en herramientasJarvis`);
-      assert.ok(NOMBRES_HERRAMIENTAS_JARVIS.has(h), `Herramienta ${h} debe estar en NOMBRES_HERRAMIENTAS_JARVIS`);
+      assert.ok(nombres.includes(h), `Herramienta ${h} debe existir en herramientasFerralith`);
+      assert.ok(NOMBRES_HERRAMIENTAS_FERRALITH.has(h), `Herramienta ${h} debe estar en NOMBRES_HERRAMIENTAS_FERRALITH`);
       const esHostOCred = CLASIFICACION_HERRAMIENTAS.host.includes(h) || CLASIFICACION_HERRAMIENTAS.credenciales.includes(h);
       assert.ok(esHostOCred, `Herramienta ${h} debe estar clasificada en host o credenciales`);
     }
@@ -499,7 +499,7 @@ describe('4. GitHub autonomo tools', () => {
     assert.equal(llamadasFetch.length, 1);
   });
 
-  it('despacho de herramientas de githubAgentService a traves de jarvisAgent', async () => {
+  it('despacho de herramientas de githubAgentService a traves de ferralithAgent', async () => {
     const mockChatGit = async ({ messages }) => {
       const ultimo = messages[messages.length - 1];
       if (ultimo.role === 'tool') {
@@ -521,7 +521,7 @@ describe('4. GitHub autonomo tools', () => {
       };
     };
 
-    const res = await consultarJarvis('haz commit con fix: resolver regresion', {
+    const res = await consultarFerralith('haz commit con fix: resolver regresion', {
       chatCompletion: mockChatGit,
       execGit: async () => 'commit ejecutado'
     });

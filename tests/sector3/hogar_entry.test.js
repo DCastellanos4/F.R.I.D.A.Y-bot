@@ -17,7 +17,7 @@ process.env.DAVIS_HISTORY_DIR = path.join(dirEntorno, 'history');
 process.env.NODE_ENV = 'test';
 
 const bot = await import('../../whatsappBot.js');
-const { analizarIntencion } = await import('../../src/core/jarvisAgent.js');
+const { analizarIntencion } = await import('../../src/core/ferralithAgent.js');
 
 const JID_DAVID = '123456789012345@lid';
 const rutaConfigHogar = path.join(dirEntorno, 'hogar_config.json');

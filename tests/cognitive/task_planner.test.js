@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { consultarJarvis } from '../../src/core/jarvisAgent.js';
+import { consultarFerralith } from '../../src/core/ferralithAgent.js';
 import {
   detectarPeticionCompuesta,
   generarPlanEstructurado,
@@ -251,14 +251,14 @@ test('cumplimiento estricto de politica de cero emojis en codigo y tests', () =>
   assert.equal(RE_EMOJI.test(pruebas), false, 'task_planner.test.js no debe contener emojis');
 });
 
-test('integracion consultarJarvis crea traza.planEjecucion y fuerza ronda pendiente antes de cerrar', async () => {
+test('integracion consultarFerralith crea traza.planEjecucion y fuerza ronda pendiente antes de cerrar', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'davis-planner-int-'));
   const invocadas = [];
   const promptsVistos = [];
   let turnoLlm = 0;
 
   try {
-    const res = await consultarJarvis(
+    const res = await consultarFerralith(
       'Consulta el tiempo en Madrid y luego crea un recordatorio para llevar paraguas',
       [],
       {

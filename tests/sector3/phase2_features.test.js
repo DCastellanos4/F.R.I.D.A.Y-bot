@@ -26,10 +26,10 @@ fs.mkdirSync(carpetaTrazas, { recursive: true });
 
 import { config } from '../../src/config/config.js';
 import {
-  herramientasJarvis,
+  herramientasFerralith,
   MAPA_INTENCION_HERRAMIENTAS
 } from '../../src/core/tools.js';
-import { ejecutarHerramienta } from '../../src/core/jarvisAgent.js';
+import { ejecutarHerramienta } from '../../src/core/ferralithAgent.js';
 import {
   transcribirAudioBuffer,
   transcribirAudioConGroq,
@@ -510,7 +510,7 @@ test('Fase 2 - Transcripcion: audioMessage en whatsappBot con fallo local activa
 // 4. Las 7 tools huerfanas existen en tools.js con schemas validos
 // ---------------------------------------------------------------------------
 
-test('Fase 2 - Tools huerfanas: existen en herramientasJarvis con esquemas validos', () => {
+test('Fase 2 - Tools huerfanas: existen en herramientasFerralith con esquemas validos', () => {
   const toolsEsperadas = [
     'escanear_ofertas_empleo',
     'configurar_radar_ofertas',
@@ -522,14 +522,14 @@ test('Fase 2 - Tools huerfanas: existen en herramientasJarvis con esquemas valid
   ];
 
   const mapaHerramientas = new Map();
-  for (const h of herramientasJarvis) {
+  for (const h of herramientasFerralith) {
     if (h.type === 'function' && h.function?.name) {
       mapaHerramientas.set(h.function.name, h.function);
     }
   }
 
   for (const nombreTool of toolsEsperadas) {
-    assert.ok(mapaHerramientas.has(nombreTool), `La herramienta "${nombreTool}" debe existir en herramientasJarvis`);
+    assert.ok(mapaHerramientas.has(nombreTool), `La herramienta "${nombreTool}" debe existir en herramientasFerralith`);
     const fnDef = mapaHerramientas.get(nombreTool);
 
     assert.ok(typeof fnDef.description === 'string' && fnDef.description.length > 10,
@@ -576,12 +576,12 @@ test('Fase 2 - Tools huerfanas: indexadas en MAPA_INTENCION_HERRAMIENTAS', () =>
 });
 
 test('Fase 2 - Tools huerfanas: serializacion limpia a JSON sin romper compatibilidad LLM', () => {
-  // Verificamos que herramientasJarvis completo no contenga referencias circulares ni tipos invalidos
-  const json = JSON.stringify(herramientasJarvis);
+  // Verificamos que herramientasFerralith completo no contenga referencias circulares ni tipos invalidos
+  const json = JSON.stringify(herramientasFerralith);
   assert.ok(typeof json === 'string');
   const parseado = JSON.parse(json);
   assert.ok(Array.isArray(parseado));
-  assert.equal(parseado.length, herramientasJarvis.length);
+  assert.equal(parseado.length, herramientasFerralith.length);
 
   for (const item of parseado) {
     assert.equal(item.type, 'function');
@@ -592,7 +592,7 @@ test('Fase 2 - Tools huerfanas: serializacion limpia a JSON sin romper compatibi
   }
 });
 
-test('Fase 2 - Tools huerfanas: ejecucion en jarvisAgent sin romper el despachador central', async () => {
+test('Fase 2 - Tools huerfanas: ejecucion en ferralithAgent sin romper el despachador central', async () => {
   const dirTmp = fs.mkdtempSync(path.join(os.tmpdir(), 'davis-tools-test-'));
 
   try {

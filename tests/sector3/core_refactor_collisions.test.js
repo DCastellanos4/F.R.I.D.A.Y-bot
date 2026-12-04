@@ -17,17 +17,17 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {
-  consultarJarvis,
+  consultarFerralith,
   analizarIntencion,
   fusionarHerramientasMcp,
   combinarCatalogosSinColisiones,
   MAPA_SERVIDOR_HERRAMIENTAS_MCP
-} from '../../src/core/jarvisAgent.js';
+} from '../../src/core/ferralithAgent.js';
 import { despacharHerramienta } from '../../src/core/toolDispatcher.js';
 import {
-  herramientasJarvis,
+  herramientasFerralith,
   MAPA_INTENCION_HERRAMIENTAS,
-  NOMBRES_HERRAMIENTAS_JARVIS
+  NOMBRES_HERRAMIENTAS_FERRALITH
 } from '../../src/core/tools.js';
 import { HERRAMIENTAS_PERSONAL } from '../../src/services/specialistRouterService.js';
 import { aplicarGuardarrailesFinales } from '../../src/services/preSendGuardrailService.js';
@@ -41,8 +41,8 @@ const COLISIONES = [
 ];
 
 test('fusionarHerramientasMcp preserva tools previas en peticiones mixtas y resuelve las 5 colisiones a favor de MCP', () => {
-  const clima = herramientasJarvis.find((h) => h.function.name === 'consultar_clima');
-  const locales = herramientasJarvis.filter((h) => COLISIONES.includes(h.function.name));
+  const clima = herramientasFerralith.find((h) => h.function.name === 'consultar_clima');
+  const locales = herramientasFerralith.filter((h) => COLISIONES.includes(h.function.name));
   const activas = [clima, ...locales];
 
   const mcpTools = COLISIONES.map((name) => ({
@@ -71,7 +71,7 @@ test('fusionarHerramientasMcp preserva tools previas en peticiones mixtas y resu
     assert.equal(herramienta.function.description, `MCP_${colision}`, `${colision} usa el esquema MCP cuando MCP esta activo`);
   }
 
-  const catalogoCombinado = combinarCatalogosSinColisiones(herramientasJarvis, mcpTools);
+  const catalogoCombinado = combinarCatalogosSinColisiones(herramientasFerralith, mcpTools);
   assert.equal(
     catalogoCombinado.filter((h) => h.function.name === 'registrar_gasto').length,
     1,
@@ -80,7 +80,7 @@ test('fusionarHerramientasMcp preserva tools previas en peticiones mixtas y resu
 });
 
 test('consultar_eventos esta en tools.js, MAPA_INTENCION_HERRAMIENTAS, HERRAMIENTAS_PERSONAL y toolDispatcher', async () => {
-  assert.ok(NOMBRES_HERRAMIENTAS_JARVIS.has('consultar_eventos'));
+  assert.ok(NOMBRES_HERRAMIENTAS_FERRALITH.has('consultar_eventos'));
   assert.ok(MAPA_INTENCION_HERRAMIENTAS.calendario.includes('consultar_eventos'));
   assert.ok(HERRAMIENTAS_PERSONAL.includes('consultar_eventos'));
 
@@ -140,7 +140,7 @@ test('descubrir_herramientas esta acotado a maximo 1 ronda por turno', async () 
     return { message: { content: 'Listo, David.' } };
   };
 
-  const resp = await consultarJarvis('dime el clima de hoy', [], {
+  const resp = await consultarFerralith('dime el clima de hoy', [], {
     chatCompletion: mockChat,
     chatId: 'test-descubrir-cap-' + Date.now()
   });
@@ -184,7 +184,7 @@ test('chitchat con mapa.size === 0 NO carga las 21 herramientas MCP', async () =
   assert.equal(sinMatch.length, 0, 'fusionarHerramientasMcp no debe volcar las 21 MCP en chitchat');
 
   let toolsRecibidas = null;
-  const resp = await consultarJarvis('hola, que tal?', [], {
+  const resp = await consultarFerralith('hola, que tal?', [], {
     mcpRegistry: { toolsList: async () => mcp21 },
     chatCompletion: async (payload) => {
       toolsRecibidas = payload.tools || [];
@@ -210,14 +210,14 @@ test('tenant no-propietario tambien aplica recorte progresivo tras RBAC (<=13 to
   process.env.DAVIS_TENANTS_ENABLED = '1';
   let toolsEnviadas = [];
   try {
-    const resp = await consultarJarvis(
+    const resp = await consultarFerralith(
       'recuerda mi memoria, busca noticias actuales, busca un producto, resumen deportivo y consulta mi cuota',
       [],
       {
         tenantId: 'sint-tenant-prog',
         rolDeTenant: () => 'usuario',
         controlUso: { autorizar: () => ({ permitido: true }), registrar: () => {} },
-        permitidasUsuario: [...NOMBRES_HERRAMIENTAS_JARVIS],
+        permitidasUsuario: [...NOMBRES_HERRAMIENTAS_FERRALITH],
         mcpRegistry: { toolsList: async () => construirCatalogo21Mcp() },
         chatCompletion: async (payload) => {
           toolsEnviadas = payload.tools || [];

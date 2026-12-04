@@ -2,7 +2,7 @@
  * eval_modelo_real.mjs - Evaluacion de calidad con el MODELO REAL (6 nov 2026)
  *
  * A diferencia de la bateria dorada (LLM guionizado, deterministico), aqui el
- * agente consultaJarvis habla con el proveedor configurado en el entorno
+ * agente consultaFerralith habla con el proveedor configurado en el entorno
  * (en produccion: Groq, openai/gpt-oss-120b) y es EL MODELO quien decide las
  * llamadas a herramientas. Los casos son los R01-R24 de la bateria dorada:
  * derivados de mensajes reales anonimizados.
@@ -25,13 +25,13 @@
  * Strict Policy: Zero Emojis.
  */
 import fs from 'node:fs';
-import { consultarJarvis } from '../src/core/jarvisAgent.js';
+import { consultarFerralith } from '../src/core/ferralithAgent.js';
 import { casosDorados } from '../tests/sector3/golden_dataset.js';
 
 const MARCA_CLASIFICADOR = 'Clasifica la intencion principal';
 const PAUSA_MS_ENTRE_CASOS = Number.parseInt(process.env.DAVIS_EVAL_PAUSA_MS || '3000', 10);
 
-// Techos GLOBALES (no por caso): consultarJarvis puede llamar al modelo
+// Techos GLOBALES (no por caso): consultarFerralith puede llamar al modelo
 // varias veces por caso (clasificador, rondas de herramientas, reintentos).
 // La evaluacion aborta al superar el techo y lo reporta.
 const MAX_LLAMADAS_GLOBAL = Number.parseInt(process.env.DAVIS_EVAL_MAX_LLAMADAS || '120', 10);
@@ -130,7 +130,7 @@ async function ejecutarCaso(caso) {
   };
 
   const inicio = Date.now();
-  const respuesta = await consultarJarvis(caso.entrada, [], {
+  const respuesta = await consultarFerralith(caso.entrada, [], {
     chatId: 'eval-modelo-real@local',
     chatCompletion: chatRealConTestigos,
     ejecutores,

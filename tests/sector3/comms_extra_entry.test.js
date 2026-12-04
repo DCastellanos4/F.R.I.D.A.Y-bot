@@ -17,7 +17,7 @@ process.env.DAVIS_HISTORY_DIR = path.join(dirEntorno, 'history');
 process.env.NODE_ENV = 'test';
 
 const bot = await import('../../whatsappBot.js');
-const { analizarIntencion } = await import('../../src/core/jarvisAgent.js');
+const { analizarIntencion } = await import('../../src/core/ferralithAgent.js');
 const { lanzarRondaFechas, configurarAvisosFechas } = await import('../../src/services/specialDatesService.js');
 const { lanzarRondaSnoozes } = await import('../../src/services/snoozeService.js');
 const { estadisticasChat } = await import('../../src/services/groupStatsService.js');

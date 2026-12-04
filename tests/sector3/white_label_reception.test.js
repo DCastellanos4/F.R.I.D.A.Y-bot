@@ -14,7 +14,7 @@ import {
 } from '../../src/services/businessProfileService.js';
 import { despacharHerramienta } from '../../src/core/toolDispatcher.js';
 import { puedeEjecutarHerramienta } from '../../src/services/rbacService.js';
-import { consultarJarvisEnAmbito } from '../../src/core/jarvisAgent.js';
+import { consultarFerralithEnAmbito } from '../../src/core/ferralithAgent.js';
 import {
   sanitizarSalidaMarcaBlanca,
   resetLimitesClienteFinal
@@ -106,7 +106,7 @@ test('Fase B: RBAC cliente_final estricto, modo marca blanca, guardarrailes y ra
   assert.doesNotMatch(textoLimpio, /D\.A\.V\.I\.S\.|David Castellanos|buscar_huecos_libres/);
   assert.match(textoLimpio, /Barberia Sol/);
 
-  // Flujo completo cliente_final en jarvisAgent
+  // Flujo completo cliente_final en ferralithAgent
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'davis-cf-'));
   const db = abrirBaseDatos(path.join(tmpDir, 'test.db'));
   ejecutarMigraciones(db);
@@ -124,7 +124,7 @@ test('Fase B: RBAC cliente_final estricto, modo marca blanca, guardarrailes y ra
   let eventoNotificadoDueno = null;
   let ronda = 0;
 
-  const respuesta = await consultarJarvisEnAmbito('Quiero cortar el pelo manana a las 11, soy Carlos', [], {
+  const respuesta = await consultarFerralithEnAmbito('Quiero cortar el pelo manana a las 11, soy Carlos', [], {
     tenantId: 'barberia_sol',
     chatId: '34611223344@s.whatsapp.net',
     clienteFinalTelefono: '34611223344',
@@ -166,7 +166,7 @@ test('Fase B: RBAC cliente_final estricto, modo marca blanca, guardarrailes y ra
 
   // Rate limit: 15 mensajes/hora maximo
   for (let i = 0; i < 14; i++) {
-    await consultarJarvisEnAmbito('hola', [], {
+    await consultarFerralithEnAmbito('hola', [], {
       tenantId: 'barberia_sol',
       chatId: '34611223344@s.whatsapp.net',
       clienteFinalTelefono: '34611223344',
@@ -176,7 +176,7 @@ test('Fase B: RBAC cliente_final estricto, modo marca blanca, guardarrailes y ra
       chatCompletion: async () => ({ model: 'stub', message: { role: 'assistant', content: 'Hola!' } })
     });
   }
-  const bloqueado = await consultarJarvisEnAmbito('hola otra vez', [], {
+  const bloqueado = await consultarFerralithEnAmbito('hola otra vez', [], {
     tenantId: 'barberia_sol',
     chatId: '34611223344@s.whatsapp.net',
     clienteFinalTelefono: '34611223344',

@@ -213,15 +213,15 @@ export async function loadPreSendGuardrailService() {
 }
 
 /**
- * Dynamically loads jarvisAgent core.
+ * Dynamically loads ferralithAgent core.
  *
  * @returns {Promise<object>}
  */
-export async function loadJarvisAgent() {
+export async function loadFerralithAgent() {
   try {
-    return await import('../../../src/core/jarvisAgent.js');
+    return await import('../../../src/core/ferralithAgent.js');
   } catch (err) {
-    throw new Error(`jarvisAgent not found: ${err.message}`);
+    throw new Error(`ferralithAgent not found: ${err.message}`);
   }
 }
 

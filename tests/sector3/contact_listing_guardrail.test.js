@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { analizarIntencion } from '../../src/core/jarvisAgent.js';
+import { analizarIntencion } from '../../src/core/ferralithAgent.js';
 import { validarMensajeSalida, guardHallucinations } from '../../src/services/preSendGuardrailService.js';
 
 test('Enrutador reconoce intencion de listar contactos por lenguaje natural', () => {

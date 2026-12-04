@@ -1,4 +1,4 @@
-export const herramientasJarvis = [
+export const herramientasFerralith = [
   {
     type: 'function',
     function: {
@@ -2492,8 +2492,8 @@ export const herramientasJarvis = [
  *  valido para etiquetas de telemetria: un nombre emitido por el LLM que no
  *  este en este set NUNCA llega a un label/span (cardinalidad y secretos:
  *  una regex no basta, un secreto alfanumerico la cumpliria). */
-export const NOMBRES_HERRAMIENTAS_JARVIS = new Set(
-  herramientasJarvis.map((h) => h && h.function && h.function.name).filter(Boolean)
+export const NOMBRES_HERRAMIENTAS_FERRALITH = new Set(
+  herramientasFerralith.map((h) => h && h.function && h.function.name).filter(Boolean)
 );
 
 /**
@@ -2583,7 +2583,7 @@ export const MAPA_INTENCION_HERRAMIENTAS = {
 
 /**
  * Devuelve las herramientas asociadas a una lista de etiquetas de intencion,
- * sin duplicados y en el orden original de herramientasJarvis.
+ * sin duplicados y en el orden original de herramientasFerralith.
  */
 export function herramientasParaIntenciones(intenciones) {
   const nombres = new Set();
@@ -2592,5 +2592,5 @@ export function herramientasParaIntenciones(intenciones) {
       nombres.add(nombre);
     }
   }
-  return herramientasJarvis.filter(h => nombres.has(h.function.name));
+  return herramientasFerralith.filter(h => nombres.has(h.function.name));
 }

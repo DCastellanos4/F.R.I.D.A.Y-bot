@@ -118,7 +118,7 @@ test('Servicio: buscarEnHistorial sin historial devuelve cero coincidencias y va
 });
 
 test('Router: mensajes de comunicacion seleccionan el catalogo sin safety net', async () => {
-  const { analizarIntencion } = await import('../../src/core/jarvisAgent.js');
+  const { analizarIntencion } = await import('../../src/core/ferralithAgent.js');
   for (const frase of ['activa el traductor a ingles', 'que le respondo a este mensaje', 'busca en el historial lo del examen']) {
     const ruta = analizarIntencion(frase);
     assert.equal(ruta.safetyNet, false, `sin safety net: ${frase}`);

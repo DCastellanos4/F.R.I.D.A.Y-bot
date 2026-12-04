@@ -1,5 +1,5 @@
 /**
- * jarvisAislado.js - Estado aislado para pruebas que conducen al agente.
+ * ferralithAislado.js - Estado aislado para pruebas que conducen al agente.
  *
  * La cache de idempotencia por defecto vive en data/ (estado compartido,
  * fuera de git): dos ejecuciones de la suite en menos de 10 minutos
@@ -17,14 +17,14 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { consultarJarvis } from '../../src/core/jarvisAgent.js';
+import { consultarFerralith } from '../../src/core/ferralithAgent.js';
 
 const RUTA_IDEMP_TEST = path.join(
   fs.mkdtempSync(path.join(os.tmpdir(), 'davis-suite-idemp-')),
   'idempotency_cache.json'
 );
 
-export function consultarJarvisAislado(mensaje, historial, opciones = {}) {
+export function consultarFerralithAislado(mensaje, historial, opciones = {}) {
   let hist = historial;
   let opts = opciones;
   if (!Array.isArray(hist) && hist && typeof hist === 'object') {
@@ -32,5 +32,5 @@ export function consultarJarvisAislado(mensaje, historial, opciones = {}) {
     hist = [];
   }
   if (!Array.isArray(hist)) hist = [];
-  return consultarJarvis(mensaje, hist, { rutaArchivoIdempotencia: RUTA_IDEMP_TEST, ...(opts || {}) });
+  return consultarFerralith(mensaje, hist, { rutaArchivoIdempotencia: RUTA_IDEMP_TEST, ...(opts || {}) });
 }

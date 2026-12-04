@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { consultarJarvisAislado as consultarJarvis } from '../helpers/jarvisAislado.js';
+import { consultarFerralithAislado as consultarFerralith } from '../helpers/ferralithAislado.js';
 import { abrirBaseDatos } from '../../src/adapters/outbound/persistence/sqlite/connection.js';
 import { ejecutarMigraciones } from '../../src/adapters/outbound/persistence/sqlite/migraciones.js';
 import { crearSqliteOutboxStore } from '../../src/adapters/outbound/persistence/sqlite/sqliteOutboxStore.js';
@@ -43,7 +43,7 @@ test('reanudacion: accion completada no se repite y la incierta se declara bloqu
   // en la sintesis (la siguiente llamada LLM falla como una caida).
   const checkpoints = [];
   try {
-    await consultarJarvis('ejecuta la accion de prueba', [], {
+    await consultarFerralith('ejecuta la accion de prueba', [], {
       ...opcionesBase,
       chatCompletion: chatPorRondas([
         { toolCalls: [llamadaEfecto('c1', 'A')] },
@@ -67,7 +67,7 @@ test('reanudacion: accion completada no se repite y la incierta se declara bloqu
   };
   assert.ok(checkpointInicial.accionesConEfectos.includes(claveCompletada), 'el checkpoint registro la accion completada');
 
-  const respuesta = await consultarJarvis('ejecuta la accion de prueba otra vez', [], {
+  const respuesta = await consultarFerralith('ejecuta la accion de prueba otra vez', [], {
     ...opcionesBase,
     chatCompletion: chatPorRondas([
       { toolCalls: [llamadaEfecto('c2', 'A'), llamadaEfecto('c3', 'B')] },
@@ -148,7 +148,7 @@ test('fixture de presupuesto: 1000 escrituras outbox con media < 3 ms (senal loc
 
 test('efecto sin marca durable NO se ejecuta (bloqueo declarado, no degradacion tras el hecho)', async () => {
   let ejecuciones = 0;
-  const respuesta = await consultarJarvis('ejecuta la accion de prueba', [], {
+  const respuesta = await consultarFerralith('ejecuta la accion de prueba', [], {
     chatId: 'chat-nomark@test',
     rutaArchivoIdempotencia: path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'davis-idemp-nomark-')), 'i.json'),
     ejecutores: { [TOOL_EFECTO]: async () => { ejecuciones += 1; return 'hecho'; } },

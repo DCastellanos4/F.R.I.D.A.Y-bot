@@ -218,7 +218,7 @@ test('libro de tokens: persistente, por tenant/dia/modelo, solo mide', () => {
 });
 
 test('agente: tenantId desconocido NO ejecuta herramientas; sin tenantId (historico) y propietario si; tokens medidos', async () => {
-  const { consultarJarvis } = await import('../../src/core/jarvisAgent.js');
+  const { consultarFerralith } = await import('../../src/core/ferralithAgent.js');
   const { registrarStoreUsoPorDefecto } = await import('../../src/services/usageLedgerService.js');
   const db = dbNueva(); ejecutarMigraciones(db);
   const uso = crearSqliteUsageStore(db);
@@ -234,20 +234,20 @@ test('agente: tenantId desconocido NO ejecuta herramientas; sin tenantId (histor
     };
     let llamadas = 0;
     const ejecutores = { consultar_clima: async () => { llamadas += 1; return 'sol'; } };
-    await consultarJarvis('tiempo', [], { chatId: 'c1', chatCompletion: guion(), ejecutores });
+    await consultarFerralith('tiempo', [], { chatId: 'c1', chatCompletion: guion(), ejecutores });
     assert.equal(llamadas, 1, 'historico (sin tenantId): se ejecuta como siempre');
-    await consultarJarvis('tiempo', [], { chatId: 'c1', tenantId: 'propietario', chatCompletion: guion(), ejecutores });
+    await consultarFerralith('tiempo', [], { chatId: 'c1', tenantId: 'propietario', chatCompletion: guion(), ejecutores });
     assert.equal(llamadas, 2, 'propietario: se ejecuta');
-    await consultarJarvis('tiempo', [], { chatId: 'c2', tenantId: 'sint-fantasma', chatCompletion: guion(), ejecutores });
+    await consultarFerralith('tiempo', [], { chatId: 'c2', tenantId: 'sint-fantasma', chatCompletion: guion(), ejecutores });
     assert.equal(llamadas, 2, 'tenant desconocido: la herramienta NO se ejecuta');
     let llamadasLlm = 0;
-    const respuesta = await consultarJarvis('tiempo', [], { chatId: 'c2', tenantId: 'sint-fantasma', chatCompletion: async () => { llamadasLlm += 1; return { message: { role: 'assistant', content: 'x' } }; }, ejecutores });
+    const respuesta = await consultarFerralith('tiempo', [], { chatId: 'c2', tenantId: 'sint-fantasma', chatCompletion: async () => { llamadasLlm += 1; return { message: { role: 'assistant', content: 'x' } }; }, ejecutores });
     assert.equal(llamadasLlm, 0, 'tenant desconocido: ni siquiera se llama al LLM');
     assert.match(String(respuesta), /no disponible/);
     // Fail-closed: un tenant 'usuario' REGISTRADO tampoco entra al LLM/RAG mientras
     // el aislamiento no este completo (el prompt podria llevar datos del propietario).
     let llmUsuario = 0;
-    const rUsuario = await consultarJarvis('tiempo', [], {
+    const rUsuario = await consultarFerralith('tiempo', [], {
       chatId: 'c3', tenantId: 'sint-a', rolDeTenant: (t) => (t === 'sint-a' ? 'usuario' : null),
       chatCompletion: async () => { llmUsuario += 1; return { message: { role: 'assistant', content: 'x' } }; }, ejecutores
     });
@@ -257,7 +257,7 @@ test('agente: tenantId desconocido NO ejecuta herramientas; sin tenantId (histor
     // Incluso con el interruptor de runtime, la constante de codigo sigue cerrando.
     process.env.DAVIS_TENANTS_ENABLED = '1';
     try {
-      const rForz = await consultarJarvis('tiempo', [], {
+      const rForz = await consultarFerralith('tiempo', [], {
         chatId: 'c4', tenantId: 'sint-a', rolDeTenant: () => 'usuario',
         chatCompletion: async () => { llmUsuario += 1; return { message: { role: 'assistant', content: 'x' } }; }, ejecutores
       });

@@ -122,7 +122,7 @@ test('Entrada real: crear_flashcard persiste y responder_flashcard actualiza el 
 });
 
 test('Rondas de repaso: activacion solo por peticion explicita de David', async () => {
-  const { consultarJarvisAislado: consultarJarvis } = await import('../helpers/jarvisAislado.js');
+  const { consultarFerralithAislado: consultarFerralith } = await import('../helpers/ferralithAislado.js');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'davis-repaso-'));
   const depsFlash = {
     rutaArchivoFlashcards: path.join(dir, 'flash.json'),
@@ -139,17 +139,17 @@ test('Rondas de repaso: activacion solo por peticion explicita de David', async 
   };
 
   // El modelo pide activo:true sin que David lo pidiera: no se activa
-  await consultarJarvis('configura el repaso con cadencia de 6 horas', [], { chatCompletion: chatCon('r1'), ...depsFlash });
+  await consultarFerralith('configura el repaso con cadencia de 6 horas', [], { chatCompletion: chatCon('r1'), ...depsFlash });
   assert.notEqual(leerActivo(), true, 'sin peticion explicita no se activa el repaso proactivo');
   assert.equal(JSON.parse(fs.readFileSync(depsFlash.rutaConfigFlashcards, 'utf-8')).cadenciaHoras, 6, 'el resto de la config si se guarda');
 
   // David lo pide claramente: se activa
-  await consultarJarvis('activa el repaso de flashcards', [], { chatCompletion: chatCon('r2'), ...depsFlash });
+  await consultarFerralith('activa el repaso de flashcards', [], { chatCompletion: chatCon('r2'), ...depsFlash });
   assert.equal(leerActivo(), true);
 });
 
 test('Router: un mensaje de estudio selecciona el catalogo del bloque sin safety net', async () => {
-  const { analizarIntencion } = await import('../../src/core/jarvisAgent.js');
+  const { analizarIntencion } = await import('../../src/core/ferralithAgent.js');
   const ruta = analizarIntencion('hazme un plan de estudio para el examen');
   assert.equal(ruta.safetyNet, false, 'la intencion estudio existe, no cae en safety net');
   assert.ok(ruta.intenciones.includes('estudio'));

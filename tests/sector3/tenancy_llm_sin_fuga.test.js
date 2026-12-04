@@ -2,8 +2,8 @@
  * E2E con el agente REAL y un LLM stub: lo que recibe el modelo en nombre de un
  * tenant sintetico no contiene datos del propietario ni de otro tenant (memoria
  * exacta por puerto del propietario, semantica/RAG, grafo, episodios/historial).
- * Entra por consultarJarvisEnAmbito (interno, sin compuerta); la entrada
- * publica consultarJarvis sigue cerrada (se comprueba).
+ * Entra por consultarFerralithEnAmbito (interno, sin compuerta); la entrada
+ * publica consultarFerralith sigue cerrada (se comprueba).
  * Strict Policy: Zero Emojis.
  */
 import { test } from 'node:test';
@@ -14,9 +14,9 @@ import path from 'node:path';
 
 const DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'davis-llm-'));
 process.env.DAVIS_DATA_DIR = DIR;
-const { consultarJarvis, consultarJarvisEnAmbito: consultarEnAmbitoReal } = await import('../../src/core/jarvisAgent.js');
+const { consultarFerralith, consultarFerralithEnAmbito: consultarEnAmbitoReal } = await import('../../src/core/ferralithAgent.js');
 // Control sintético explícito: el punto real deniega sin controlador.
-const consultarJarvisEnAmbito = (m, h, o) => consultarEnAmbitoReal(m, h, { controlUso: { autorizar: () => ({ permitido: true }) }, ...o });
+const consultarFerralithEnAmbito = (m, h, o) => consultarEnAmbitoReal(m, h, { controlUso: { autorizar: () => ({ permitido: true }) }, ...o });
 const H = await import('../../src/services/conversationHistoryService.js');
 const { claveChatTenant } = await import('../../src/core/tenancy.js');
 const E = await import('../../src/services/episodicMemoryService.js');
@@ -43,7 +43,7 @@ function llmStub(capturas) {
 
 test('entrada publica: tenant ajeno sigue cerrado (0 llamadas al LLM)', async () => {
   const cap = [];
-  const r = await consultarJarvis('que sabes de ana y del tesoro azul zeta', [], { tenantId: 'sint-a', rolDeTenant: () => 'usuario', chatCompletion: llmStub(cap), memoryRepository: repoOwner });
+  const r = await consultarFerralith('que sabes de ana y del tesoro azul zeta', [], { tenantId: 'sint-a', rolDeTenant: () => 'usuario', chatCompletion: llmStub(cap), memoryRepository: repoOwner });
   assert.equal(cap.length, 0);
   assert.match(r, /no disponible/i);
 });
@@ -55,7 +55,7 @@ test('LLM de un tenant: recibe lo propio y NADA del propietario ni de otro tenan
   const ep = (c, t) => E.archivarEpisodios(c, [{ role: 'user', content: `tesoro azul zeta ${t}` }], c === kA ? { carpetaEpisodios: path.join(DIR, 'tenants', 'sint-a', 'episodios') } : {});
   ep('chat1', 'EPISODIO-SECRETO-OWNER'); ep(claveChatTenant('sint-b', 'chat1'), 'EPISODIO-SECRETO-B'); ep(kA, 'EPISODIO-PROPIO-A');
   const cap = [];
-  await consultarJarvisEnAmbito('que sabes de ana y del tesoro azul zeta', [], {
+  await consultarFerralithEnAmbito('que sabes de ana y del tesoro azul zeta', [], {
     tenantId: 'sint-a', chatId: 'chat1', chatCompletion: llmStub(cap), memoryRepository: repoOwner,
     obtenerMemorias: () => mem('o3', 'SECRETO-OWNER-OBTENER'), contactosConocidos: ['SECRETO-CONTACTO-OWNER'],
     rutaArchivoGrafo: path.join(DIR, 'knowledge_graph.json'), storePath: path.join(DIR, 'brain_memory.json')
@@ -73,7 +73,7 @@ test('LLM de un tenant: recibe lo propio y NADA del propietario ni de otro tenan
 
 test('control: el propietario SI recibe sus datos (el stub detectaria una fuga)', async () => {
   const cap = [];
-  await consultarJarvisEnAmbito('que sabes de ana y del tesoro azul zeta', [], { chatId: 'chat1', chatCompletion: llmStub(cap), memoryRepository: repoOwner });
+  await consultarFerralithEnAmbito('que sabes de ana y del tesoro azul zeta', [], { chatId: 'chat1', chatCompletion: llmStub(cap), memoryRepository: repoOwner });
   assert.ok(cap.join('\n').includes('SECRETO-OWNER-SQLITE'));
 });
 
@@ -85,7 +85,7 @@ test('con la fuente SQLite del propietario REGISTRADA por defecto (como en prod)
   });
   try {
     const cap = [];
-    await consultarJarvisEnAmbito('que sabes de ana y del tesoro azul zeta', [], {
+    await consultarFerralithEnAmbito('que sabes de ana y del tesoro azul zeta', [], {
       tenantId: 'sint-a', chatId: 'chat1', chatCompletion: llmStub(cap)
     });
     const todo = cap.join('\n');
@@ -93,7 +93,7 @@ test('con la fuente SQLite del propietario REGISTRADA por defecto (como en prod)
     assert.ok(todo.includes('DATO-PROPIO-A'));
     // control: el propietario (sin ruta explicita) SI usa la fuente por defecto
     const cap2 = [];
-    await consultarJarvisEnAmbito('que sabes de ana y del tesoro azul zeta', [], { chatId: 'chat1', chatCompletion: llmStub(cap2) });
+    await consultarFerralithEnAmbito('que sabes de ana y del tesoro azul zeta', [], { chatId: 'chat1', chatCompletion: llmStub(cap2) });
     assert.ok(cap2.join('\n').includes('SECRETO-OWNER-FUENTE-DEFECTO'), 'control: propietario conserva su fuente');
   } finally { S.registrarFuenteMemoriasPorDefecto(null); }
 });
@@ -121,7 +121,7 @@ function llmHerramienta(capturas) {
 
 async function correrHerramienta(opc) {
   const cap = [];
-  await consultarJarvisEnAmbito('busca en mis recuerdos el tesoro azul zeta con la busqueda semantica', [], { chatId: 'chat1', chatCompletion: llmHerramienta(cap), ...opc });
+  await consultarFerralithEnAmbito('busca en mis recuerdos el tesoro azul zeta con la busqueda semantica', [], { chatId: 'chat1', chatCompletion: llmHerramienta(cap), ...opc });
   return cap.join('\n');
 }
 
@@ -162,7 +162,7 @@ test('E2E RBAC: programadores owner-only se deniegan antes de ejecutar aun con a
         ? { model: 'stub', message: { role: 'assistant', content: '', tool_calls: [{ id: 'deny-' + nombre, function: { name: nombre, arguments: {} } }] } }
         : { model: 'stub', message: { role: 'assistant', content: 'ok' } };
     };
-    await consultarJarvisEnAmbito('ejecuta la accion solicitada', [], {
+    await consultarFerralithEnAmbito('ejecuta la accion solicitada', [], {
       tenantId: 'sint-a', chatId: 'denegar-' + nombre, rolDeTenant: () => 'usuario',
       permitidasUsuario: herramientas, chatCompletion,
       ejecutores: { [nombre]: () => { efectos++; return 'EJECUTADO'; } }

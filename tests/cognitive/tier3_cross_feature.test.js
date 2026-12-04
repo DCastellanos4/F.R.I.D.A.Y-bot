@@ -23,7 +23,7 @@ import {
   generarMemoriasEjemplo
 } from './helpers/testFixtures.js';
 
-import { consultarJarvisAislado as consultarJarvis } from '../helpers/jarvisAislado.js';
+import { consultarFerralithAislado as consultarFerralith } from '../helpers/ferralithAislado.js';
 import {
   indexarMemoriasVectoriales,
   buscarMemoriaSemantica
@@ -103,7 +103,7 @@ describe('Tier 3: Cross-Feature Combinations', () => {
       generar_changelog: async (args) => ({ texto: `Changelog propuesto desde ${args.desde}` })
     });
 
-    const respuesta = await consultarJarvis('Que tiempo hace hoy?', [], {
+    const respuesta = await consultarFerralith('Que tiempo hace hoy?', [], {
       chatCompletion: mockChat,
       ejecutores,
       maxRondasHerramientas: 5
@@ -198,7 +198,7 @@ describe('Tier 3: Cross-Feature Combinations', () => {
       }
     });
 
-    const respuesta = await consultarJarvis('Que tiempo hace en la capital?', [], {
+    const respuesta = await consultarFerralith('Que tiempo hace en la capital?', [], {
       chatCompletion: mockChat,
       ejecutores,
       maxRondasHerramientas: 5
@@ -260,7 +260,7 @@ describe('Tier 3: Cross-Feature Combinations', () => {
       }
     });
 
-    const respuesta = await consultarJarvis('Que tiempo hace hoy?', [], {
+    const respuesta = await consultarFerralith('Que tiempo hace hoy?', [], {
       chatCompletion: mockChat,
       ejecutores,
       maxRondasHerramientas: 5

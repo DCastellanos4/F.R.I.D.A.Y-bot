@@ -1,7 +1,7 @@
 /**
  * interviewService.js - Simulador de entrevistas tecnicas por voz (nº 3)
  *
- * Simulacro por chat: JARVIS lo abre con la herramienta y, mientras este
+ * Simulacro por chat: Ferralith lo abre con la herramienta y, mientras este
  * activo en ese chat, cada mensaje de David se evalua como respuesta y se
  * hace la siguiente pregunta. Las notas de voz llegan transcritas por el
  * flujo de audio existente, asi que hablar o escribir es el mismo camino.

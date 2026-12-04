@@ -20,7 +20,7 @@ delete process.env.DAVIS_EMT_CLIENT_ID;
 delete process.env.DAVIS_EMT_PASS_KEY;
 
 const bot = await import('../../whatsappBot.js');
-const { analizarIntencion } = await import('../../src/core/jarvisAgent.js');
+const { analizarIntencion } = await import('../../src/core/ferralithAgent.js');
 const { proximasLlegadas, registrarParadaFavorita } = await import('../../src/services/transportService.js');
 const { llegadasEmt } = await import('../../src/services/emtAdapter.js');
 

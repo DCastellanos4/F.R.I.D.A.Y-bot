@@ -9,7 +9,7 @@
 ## 1. INTRODUCCION Y ALCANCE
 
 ### 1.1 Proposito
-Este documento especifica los siete pilares cognitivos para evolucionar el nucleo de razonamiento de Ferralith (`src/core/jarvisAgent.js` y capa de servicios) desde un bucle ReAct lineal hacia una arquitectura cognitiva adaptativa con aprendizaje procedural, planificacion multi-paso, autocritica acotada, enrutado por complejidad, GraphRAG de 2 saltos, feedback de latencia y proactividad basada en rutinas.
+Este documento especifica los siete pilares cognitivos para evolucionar el nucleo de razonamiento de Ferralith (`src/core/ferralithAgent.js` y capa de servicios) desde un bucle ReAct lineal hacia una arquitectura cognitiva adaptativa con aprendizaje procedural, planificacion multi-paso, autocritica acotada, enrutado por complejidad, GraphRAG de 2 saltos, feedback de latencia y proactividad basada en rutinas.
 
 ### 1.2 Alcance y Exclusiones Explicitas
 - **Incluido en el alcance:** Nucleo cognitivo, memoria procedural y de rutinas en SQLite, enrutado en cascada, extractor y traversal de grafo, planificador de tareas compuestas, modulo de reflexion/critica, feedback asincrono de progreso en canales e integracion en `dailyBriefing.js`.
@@ -73,7 +73,7 @@ flowchart TD
 * **Comportamiento:**
   1. **Deteccion estructural:** `detectarPeticionCompuesta(mensaje, intenciones)` detecta conectores secuenciales ("y luego", "despues", "ademas"), enumeraciones o multiples verbos de accion entre dominios distintos.
   2. **Descomposicion y tracker:** `generarPlanEstructurado` genera sub-objetivos ordenados `{ id, descripcion, herramientaSugerida, estado }`.
-  3. **Seguimiento en ReAct:** Tras cada ronda de herramientas en `jarvisAgent.js`, marca completados los pasos cuyas herramientas tuvieron exito; si el modelo intenta cerrar la respuesta quedando sub-objetivos pendientes sin ejecutar (y quedan rondas disponibles), inyecta una directiva breve indicando el paso pendiente y registra `traza.planEjecucion`.
+  3. **Seguimiento en ReAct:** Tras cada ronda de herramientas en `ferralithAgent.js`, marca completados los pasos cuyas herramientas tuvieron exito; si el modelo intenta cerrar la respuesta quedando sub-objetivos pendientes sin ejecutar (y quedan rondas disponibles), inyecta una directiva breve indicando el paso pendiente y registra `traza.planEjecucion`.
 
 ### 3.5 RF-COG-05 (Tarea 5): Metacognicion y Bucle de Reflexion (Self-Refine / Critic)
 * **Modulo:** `src/services/cognitiveReflectionService.js`
@@ -84,7 +84,7 @@ flowchart TD
   3. **Regla estricta de no-mutacion:** La reflexion nunca dispara ni repite herramientas con efectos secundarios.
 
 ### 3.6 RF-COG-06 (Tarea 6): Ejecucion Desacoplada con Feedback de Progreso
-* **Modulo:** `src/services/asyncProgressFeedbackService.js` + hook en `whatsappBot.js` y `jarvisAgent.js`
+* **Modulo:** `src/services/asyncProgressFeedbackService.js` + hook en `whatsappBot.js` y `ferralithAgent.js`
 * **Problema resuelto:** En modo sincrono, operaciones compuestas o de red lentas dejan al usuario esperando varios segundos sin confirmacion visual mas alla del indicador efimero `composing`.
 * **Comportamiento:**
   1. **Estimacion previa:** `estimarDuracionMs({ intenciones, herramientas, esPlanCompuesto, complejidad })` estima si la peticion superara `DAVIS_PROGRESS_ACK_MS` (por defecto `4000` ms).
@@ -150,10 +150,10 @@ CREATE INDEX IF NOT EXISTS idx_rutinas_tenant_dia ON rutinas_actividad(tenant_id
 Cada tarea se desarrolla en rama dedicada, con pruebas unitarias e integracion propias, validacion de cero emojis y merge a `main` con push tras verificacion completa:
 
 1. **Tarea 0 (Documentacion):** `docs/ers-cognitivo-v4.md`, indice `docs/README.md` y guia `docs/guia-estudio-arquitectura.md`.
-2. **Tarea 1 (Memoria Procedural):** Migracion 016 + stores SQLite + `proceduralMemoryService.js` + herramientas + integracion `jarvisAgent.js` / `messageProcessor.js` + `tests/cognitive/procedural_memory.test.js`.
-3. **Tarea 2 (Cascade Routing):** `complexityCascadeRouter.js` + integracion `jarvisAgent.js` / `traceService.js` + `tests/cognitive/complexity_cascade_router.test.js`.
-4. **Tarea 3 (GraphRAG 2-Hop):** Ampliacion `knowledgeGraphAutoExtractor.js` + `recuperarSubgrafoContextual` en `graphMemoryService.js` + cableado `jarvisAgent.js` + `tests/cognitive/graphrag_auto_linking.test.js`.
-5. **Tarea 4 (Plan-and-Solve):** `taskPlannerService.js` + tracker en `jarvisAgent.js` + `tests/cognitive/task_planner.test.js`.
-6. **Tarea 5 (Reflexion / Critic):** `cognitiveReflectionService.js` + evaluacion post-ronda y critica pre-envio en `jarvisAgent.js` + `tests/cognitive/cognitive_reflection.test.js`.
-7. **Tarea 6 (Async Progress Feedback):** `asyncProgressFeedbackService.js` + integracion `jarvisAgent.js` / `whatsappBot.js` + `tests/cognitive/async_progress_feedback.test.js`.
+2. **Tarea 1 (Memoria Procedural):** Migracion 016 + stores SQLite + `proceduralMemoryService.js` + herramientas + integracion `ferralithAgent.js` / `messageProcessor.js` + `tests/cognitive/procedural_memory.test.js`.
+3. **Tarea 2 (Cascade Routing):** `complexityCascadeRouter.js` + integracion `ferralithAgent.js` / `traceService.js` + `tests/cognitive/complexity_cascade_router.test.js`.
+4. **Tarea 3 (GraphRAG 2-Hop):** Ampliacion `knowledgeGraphAutoExtractor.js` + `recuperarSubgrafoContextual` en `graphMemoryService.js` + cableado `ferralithAgent.js` + `tests/cognitive/graphrag_auto_linking.test.js`.
+5. **Tarea 4 (Plan-and-Solve):** `taskPlannerService.js` + tracker en `ferralithAgent.js` + `tests/cognitive/task_planner.test.js`.
+6. **Tarea 5 (Reflexion / Critic):** `cognitiveReflectionService.js` + evaluacion post-ronda y critica pre-envio en `ferralithAgent.js` + `tests/cognitive/cognitive_reflection.test.js`.
+7. **Tarea 6 (Async Progress Feedback):** `asyncProgressFeedbackService.js` + integracion `ferralithAgent.js` / `whatsappBot.js` + `tests/cognitive/async_progress_feedback.test.js`.
 8. **Tarea 7 (Proactividad Predictiva):** `habitPatternPredictorService.js` + tracking + integracion `dailyBriefing.js` + herramienta `consultar_rutinas_aprendidas` + `tests/cognitive/predictive_routines.test.js` + ejecucion completa de `node tests/run_all.js`.

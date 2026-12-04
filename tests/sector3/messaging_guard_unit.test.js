@@ -24,7 +24,7 @@ process.env.DAVIS_DATA_DIR = path.join(dirEntorno, 'data');
 process.env.DAVIS_HISTORY_DIR = path.join(dirEntorno, 'history');
 process.env.NODE_ENV = 'test';
 
-const { consultarJarvisAislado: consultarJarvis } = await import('../helpers/jarvisAislado.js');
+const { consultarFerralithAislado: consultarFerralith } = await import('../helpers/ferralithAislado.js');
 const { registrarContacto } = await import('../../src/services/contactsService.js');
 const { guardarMemoria } = await import('../../src/services/memoryService.js');
 
@@ -66,7 +66,7 @@ function opciones(observaciones, extra = {}) {
 
 test('Guard: numero inventado por el modelo NO se ejecuta y se pide el numero', async () => {
   const obs = { ejecuciones: [], mensajesTool: [] };
-  const respuesta = await consultarJarvis('dile a mi madre en 15 minutos que ya he salido', [], opciones(obs));
+  const respuesta = await consultarFerralith('dile a mi madre en 15 minutos que ya he salido', [], opciones(obs));
   assert.equal(obs.ejecuciones.length, 0, 'el ejecutor no debe ser invocado con un numero sin fuente confiable');
   assert.ok(obs.mensajesTool.some((t) => t.includes('Bloqueado por seguridad')), 'el resultado de herramienta registra el bloqueo');
   assert.match(respuesta, /numero de telefono/i, 'la respuesta pide el numero en lugar de afirmar el envio');
@@ -75,7 +75,7 @@ test('Guard: numero inventado por el modelo NO se ejecuta y se pide el numero', 
 
 test('Guard: numero presente en el mensaje de David si se ejecuta', async () => {
   const obs = { ejecuciones: [], mensajesTool: [] };
-  await consultarJarvis(`dile a mi madre en 15 minutos que ya he salido, su numero es ${NUMERO_INVENTADO}`, [], opciones(obs));
+  await consultarFerralith(`dile a mi madre en 15 minutos que ya he salido, su numero es ${NUMERO_INVENTADO}`, [], opciones(obs));
   assert.equal(obs.ejecuciones.length, 1, 'numero aportado por David en el mensaje: permitido');
   assert.equal(String(obs.ejecuciones[0].numero), NUMERO_INVENTADO);
 });
@@ -85,7 +85,7 @@ test('Guard: numero que consta en una ficha de contacto si se ejecuta', async ()
   const res = registrarContacto({ nombre: 'Madre', telefono: `+34 ${NUMERO_INVENTADO}`, relacion: 'familia' }, { rutaArchivo: rutaContactos });
   assert.ok(res.ok, res.error);
   const obs = { ejecuciones: [], mensajesTool: [] };
-  await consultarJarvis('dile a mi madre en 15 minutos que ya he salido', [], opciones(obs, { rutaArchivoContactos: rutaContactos }));
+  await consultarFerralith('dile a mi madre en 15 minutos que ya he salido', [], opciones(obs, { rutaArchivoContactos: rutaContactos }));
   assert.equal(obs.ejecuciones.length, 1, 'numero verificado por ficha de contacto: permitido');
 });
 
@@ -93,14 +93,14 @@ test('Guard: un numero en la memoria libre NO autoriza (envenenamiento de memori
   const resMem = guardarMemoria({ sujeto: 'madre', dato: `su telefono es ${NUMERO_INVENTADO}` });
   assert.ok(resMem.ok, resMem.error);
   const obs = { ejecuciones: [], mensajesTool: [] };
-  const respuesta = await consultarJarvis('dile a mi madre en 15 minutos que ya he salido', [], opciones(obs));
+  const respuesta = await consultarFerralith('dile a mi madre en 15 minutos que ya he salido', [], opciones(obs));
   assert.equal(obs.ejecuciones.length, 0, 'la memoria escribible por el modelo no es fuente confiable');
   assert.match(respuesta, /numero de telefono/i);
 });
 
 test('Guard: un numero sin relacion en el mensaje no autoriza otro distinto', async () => {
   const obs = { ejecuciones: [], mensajesTool: [] };
-  await consultarJarvis('mi numero es 600111222. dile a mi madre en 15 minutos que ya he salido', [], opciones(obs));
+  await consultarFerralith('mi numero es 600111222. dile a mi madre en 15 minutos que ya he salido', [], opciones(obs));
   assert.equal(obs.ejecuciones.length, 0, 'el numero de David no autoriza el inventado para su madre');
 });
 
@@ -110,7 +110,7 @@ test('Guard: numero aportado por David antes en el mismo chat si se ejecuta', as
     { role: 'user', content: `apunta: el movil de mi madre es ${NUMERO_INVENTADO}` },
     { role: 'assistant', content: 'Anotado.' }
   ];
-  await consultarJarvis('dile a mi madre en 15 minutos que ya he salido', historial, opciones(obs));
+  await consultarFerralith('dile a mi madre en 15 minutos que ya he salido', historial, opciones(obs));
   assert.equal(obs.ejecuciones.length, 1, 'numero aportado por David antes en el chat: permitido');
 });
 
@@ -126,7 +126,7 @@ test('Privacidad: los logs no muestran telefonos ni contenidos de mensajes', asy
   try {
     // El numero SOLO consta en la ficha: si aparece en los logs, la fuga
     // viene de los argumentos de la herramienta, no del texto de David.
-    await consultarJarvis('dile a mi madre en 15 minutos que ya he salido', [], opciones(obs, { rutaArchivoContactos: rutaContactos }));
+    await consultarFerralith('dile a mi madre en 15 minutos que ya he salido', [], opciones(obs, { rutaArchivoContactos: rutaContactos }));
   } finally {
     console.log = logOriginal;
     console.warn = warnOriginal;
@@ -150,7 +150,7 @@ test('Guard: contacto con categoria contacto en Segundo Cerebro sincroniza y per
   assert.ok(resMem.ok, resMem.error);
   const obs = { ejecuciones: [], mensajesTool: [] };
   const llmPaula = llmQuePropone({ numero: '34690358664', mensaje: 'Hola Paula', inmediato: true }, obs);
-  await consultarJarvis('escribele un mensaje a paula', [], {
+  await consultarFerralith('escribele un mensaje a paula', [], {
     chatCompletion: llmPaula,
     ejecutores: espiaEjecutores(obs),
     rutaArchivoContactos: rutaContactos,

@@ -28,7 +28,7 @@ import {
   atenderMetricas,
   instrumentarEscrituras
 } from '../../src/observability/telemetry.js';
-import { consultarJarvis } from '../../src/core/jarvisAgent.js';
+import { consultarFerralith } from '../../src/core/ferralithAgent.js';
 
 const MENSAJE_SECRETO = 'texto-privado-que-nunca-debe-aparecer-XYZ123';
 const CHAT_ID = 'chat-privado-34600000000@test';
@@ -65,14 +65,14 @@ test('apagado por defecto: no-op transparente sin flags ni init', async () => {
   const r = await conSpan('cualquiera', { a: 1 }, () => 'ok');
   assert.equal(r, 'ok');
   // Una consulta completa funciona igual sin observabilidad.
-  const resp = await consultarJarvis('hola', [], { chatCompletion: clienteGuion([{ texto: 'Hola, senor.' }]) });
+  const resp = await consultarFerralith('hola', [], { chatCompletion: clienteGuion([{ texto: 'Hola, senor.' }]) });
   assert.match(resp, /Hola/);
   assert.equal(exporter.getFinishedSpans().length, 0);
 });
 
 test('jerarquia de spans y TraceId unico en una consulta con tool', async () => {
   await iniciarObservabilidad({ forzarTrazas: true, forzarMetricas: true, spanProcessor: processor });
-  const resp = await consultarJarvis(`que tiempo hace ${MENSAJE_SECRETO}`, [], {
+  const resp = await consultarFerralith(`que tiempo hace ${MENSAJE_SECRETO}`, [], {
     chatId: CHAT_ID,
     chatCompletion: clienteGuion([{ llama: 'consultar_clima' }, { texto: 'Hace sol, senor.' }]),
     ejecutores: { consultar_clima: async () => 'sol y 22 grados' }
@@ -100,7 +100,7 @@ test('label herramienta: solo catalogo cerrado; arbitrario o inexistente -> desc
   const SECRETO_ALNUM = 'sk9f8wefuhbwef8734hbf';
   // 2) Herramienta inexistente sintacticamente valida.
   const INEXISTENTE = 'borrar_todo_el_sistema';
-  await consultarJarvis('prueba', [], {
+  await consultarFerralith('prueba', [], {
     chatId: CHAT_ID,
     chatCompletion: clienteGuion([
       { llama: SECRETO_ALNUM },
@@ -126,7 +126,7 @@ test('label herramienta: solo catalogo cerrado; arbitrario o inexistente -> desc
 
 test('PRIVACIDAD: ningun atributo contiene el texto del mensaje ni argumentos', async () => {
   await iniciarObservabilidad({ forzarTrazas: true, forzarMetricas: true, spanProcessor: processor });
-  await consultarJarvis(`que tiempo hace ${MENSAJE_SECRETO}`, [], {
+  await consultarFerralith(`que tiempo hace ${MENSAJE_SECRETO}`, [], {
     chatId: CHAT_ID,
     chatCompletion: clienteGuion([{ llama: 'consultar_clima', args: { ciudad: MENSAJE_SECRETO } }, { texto: 'Listo, senor.' }]),
     ejecutores: { consultar_clima: async () => 'sol' }
@@ -140,7 +140,7 @@ test('PRIVACIDAD: ningun atributo contiene el texto del mensaje ni argumentos', 
 
 test('metricas: latencias LLM/tool, tokens por sesion (hash, no chatId)', async () => {
   await iniciarObservabilidad({ forzarTrazas: true, forzarMetricas: true, spanProcessor: processor });
-  await consultarJarvis(`que tiempo hace ${MENSAJE_SECRETO}`, [], {
+  await consultarFerralith(`que tiempo hace ${MENSAJE_SECRETO}`, [], {
     chatId: CHAT_ID,
     chatCompletion: clienteGuion([{ llama: 'consultar_clima' }, { texto: 'Hace sol, senor.' }]),
     ejecutores: { consultar_clima: async () => 'sol' }
@@ -158,7 +158,7 @@ test('metricas: latencias LLM/tool, tokens por sesion (hash, no chatId)', async 
 
 test('label modelo: el modelo REAL de la respuesta (router), no "desconocido" cuando la peticion no lo trae', async () => {
   await iniciarObservabilidad({ forzarTrazas: false, forzarMetricas: true });
-  await consultarJarvis('hola', [], {
+  await consultarFerralith('hola', [], {
     chatId: CHAT_ID,
     chatCompletion: async () => ({ message: { role: 'assistant', content: 'Hola, senor.' }, model: 'openai/gpt-oss-120b', usage: { prompt_tokens: 3, completion_tokens: 2 } })
   });
@@ -181,7 +181,7 @@ test('label modelo: respaldo por failover etiqueta el modelo EFECTIVO; fallo con
   };
   for (const m of ['principal', 'respaldo', 'agotada', 'noconmutable']) {
     modo = m;
-    try { await consultarJarvis(`consulta ${m}`, [], { chatId: CHAT_ID, chatCompletion: llm }); } catch { /* el error LLM puede propagarse */ }
+    try { await consultarFerralith(`consulta ${m}`, [], { chatId: CHAT_ID, chatCompletion: llm }); } catch { /* el error LLM puede propagarse */ }
   }
   const modelosSpan = exporter.getFinishedSpans().filter((sp) => sp.name === 'llm_call').map((sp) => sp.attributes['modelo']);
   assert.ok(modelosSpan.includes(PRINCIPAL), `span: exito del principal (${modelosSpan})`);

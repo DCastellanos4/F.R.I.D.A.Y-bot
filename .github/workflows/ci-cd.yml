@@ -42,7 +42,7 @@ jobs:
             tests/sector3/safefetch_unit.test.js
             tests/sector3/process_watchdog.test.js
             api.js whatsappBot.js chat.js ecosystem.config.cjs package.json
-            src/core/jarvisAgent.js src/core/tools.js
+            src/core/ferralithAgent.js src/core/tools.js
             src/core/intentRouterService.js src/core/llmService.js)
           for a in "${archivos[@]}"; do
             [ -f "$a" ] || { echo "BLOQUEADO: falta fichero critico $a" >&2; exit 1; }

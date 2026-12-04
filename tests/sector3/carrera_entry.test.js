@@ -17,7 +17,7 @@ process.env.DAVIS_HISTORY_DIR = path.join(dirEntorno, 'history');
 process.env.NODE_ENV = 'test';
 
 const bot = await import('../../whatsappBot.js');
-const { analizarIntencion } = await import('../../src/core/jarvisAgent.js');
+const { analizarIntencion } = await import('../../src/core/ferralithAgent.js');
 const { registrarEntrega, listarEntregas, eliminarEntrega } = await import('../../src/services/deadlinesService.js');
 const { analizarCvContraOferta } = await import('../../src/services/cvAnalyzerService.js');
 const { resumirApuntes } = await import('../../src/services/notesSummarizerService.js');
@@ -137,7 +137,7 @@ test('Entrada real: apuntar examen persiste por el camino de WhatsApp', async ()
 
 // ---------- Entrada real: simulacro de entrevista ----------
 
-test('Entrada real: simulacro se abre por JARVIS, las respuestas se evaluan por el interceptor y se sale con la frase', async () => {
+test('Entrada real: simulacro se abre por Ferralith, las respuestas se evaluan por el interceptor y se sale con la frase', async () => {
   const enviados = [];
   const rutaEntrevistas = path.join(dirEntorno, 'entrevistas1.json');
   let llamada = 0;

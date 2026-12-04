@@ -710,13 +710,13 @@ Prueba a decirme:
       }
 
       // 5. Captura y persistencia automatica de Notas Personales
-      // Las entradas de diario (nº 43) van al diario via JARVIS, no a las
+      // Las entradas de diario (nº 43) van al diario via Ferralith, no a las
       // notas del Second Brain.
       const esSelfChat = remoteJid.includes(NUMERO_DAVID_AUTORIZADO);
       const esEntradaDiario = /\bdiario\b/i.test(texto);
-      // Igual para el registro de entregas/examenes (nº 8): va a JARVIS.
+      // Igual para el registro de entregas/examenes (nº 8): va a Ferralith.
       const esRegistroEntrega = /^(apunta|anota|registra)\s+(un|una|el|la|este|esta)?\s*(examen|ex[aá]men|entrega)\b/i.test(texto);
-      // Igual para las ideas/propuestas (nº 15): van a JARVIS, no a notas.
+      // Igual para las ideas/propuestas (nº 15): van a Ferralith, no a notas.
       const esRegistroIdea = /^(apunta|anota|registra)\s+(un|una|el|la|este|esta)?\s*idea\b/i.test(texto);
       if (!esEntradaDiario && !esRegistroEntrega && !esRegistroIdea && isPersonalNote(texto, esSelfChat)) {
         console.log(`[WhatsApp Nota Personal] Detectada: "${texto}"`);
@@ -935,7 +935,7 @@ Prueba a decirme:
 
         // 3. Procesar consulta con el agente (con memoria de conversacion aislada por chat)
         const historialPrevio = obtenerHistorial(remoteJid);
-        const inicioJarvis = Date.now();
+        const inicioFerralith = Date.now();
         let respuesta;
         try {
           const inbound = crearInboundDesdeWhatsApp({ msg, texto, remoteJid });
@@ -943,11 +943,11 @@ Prueba a decirme:
             historial: historialPrevio,
             opciones: {...crearOpcionesRuntimeWhatsapp(sock,remoteJid,deps,urgencyDirective),respuestaVoz:esAudio || /responde(me)?\s+(en|con)?\s*(audio|nota de voz|voz)/i.test(texto)}
           });
-          registrarEventoMetrica({ tipo: 'comando', nombre: 'consulta_jarvis', duracionMs: Date.now() - inicioJarvis }, { rutaArchivo: deps.rutaArchivoMetricas });
-        } catch (errJarvis) {
+          registrarEventoMetrica({ tipo: 'comando', nombre: 'consulta_jarvis', duracionMs: Date.now() - inicioFerralith }, { rutaArchivo: deps.rutaArchivoMetricas });
+        } catch (errFerralith) {
           detenerEscribiendo(sock, remoteJid);
-          registrarEventoMetrica({ tipo: 'error', nombre: 'consulta_jarvis', duracionMs: Date.now() - inicioJarvis, detalle: errJarvis && errJarvis.message }, { rutaArchivo: deps.rutaArchivoMetricas });
-          throw errJarvis;
+          registrarEventoMetrica({ tipo: 'error', nombre: 'consulta_jarvis', duracionMs: Date.now() - inicioFerralith, detalle: errFerralith && errFerralith.message }, { rutaArchivo: deps.rutaArchivoMetricas });
+          throw errFerralith;
         }
 
         if (process.env.DAVIS_ASYNC_PIPELINE === '1') {

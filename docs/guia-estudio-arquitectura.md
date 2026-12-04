@@ -58,7 +58,7 @@ Ferralith no es un chatbot de preguntas y respuestas. Es un sistema operativo au
   - Clasifica el texto entrante en un dominio tematico: `devops`, `finanzas`, `bienestar`, `citas`, `conversacion`.
   - Poda el catalogo de 140 a un subconjunto de 5 a 8 herramientas especializadas.
 - **Nivel 2 (Bucle de Razonamiento del Agente)**:
-  - Fichero: `src/core/jarvisAgent.js` (funcion `consultarJarvis`).
+  - Fichero: `src/core/ferralithAgent.js` (funcion `consultarJarvis`).
   - El LLM recibe solo el subconjunto acotado.
   - Soporta ejecucion en multiples rondas (multi-step tool execution) con limite de 5 iteraciones maximo.
 
@@ -177,7 +177,7 @@ Si un bot ejecuta una tarea y envia el mensaje directamente por red:
 - **Resiliencia de Esquemas**: Soporte de tipos nullables (`type: ['string', 'null']`) para prevenir rechazos 400 por parte de proveedores cloud (Groq/OpenAI) cuando el modelo omite campos opcionales.
 
 ### 7.2 Guardas de Seguridad en Envios a Terceros
-- Fichero: `src/core/jarvisAgent.js` (funcion `destinatarioVerificado`).
+- Fichero: `src/core/ferralithAgent.js` (funcion `destinatarioVerificado`).
 - **Problema de Alucinacion PII**: Un LLM puede generar un numero telefonico plausible inventado y enviar un WhatsApp real a un desconocido.
 - **Mecanismo de Guarda**:
   - Antes de ejecutar `programar_mensaje_whatsapp`, el numero debe estar verificado: o consta en un mensaje previo del usuario en la sesion actual, o coincide con una ficha de contacto en `data/contactos.json`.

@@ -7,7 +7,7 @@ import {
   getLlmProviderInfo,
   getOllamaClient
 } from '../src/core/llmService.js';
-import { consultarJarvis, seleccionarHerramientasPorIntencion, esPeticionCachimba } from '../src/core/jarvisAgent.js';
+import { consultarFerralith, seleccionarHerramientasPorIntencion, esPeticionCachimba } from '../src/core/ferralithAgent.js';
 
 async function runTests() {
   console.log(' ====================================================');
@@ -190,9 +190,9 @@ async function runTests() {
   });
 
   // ----------------------------------------------------
-  // Test Suite 4: High-Level Agent Integration (consultarJarvis)
+  // Test Suite 4: High-Level Agent Integration (consultarFerralith)
   // ----------------------------------------------------
-  console.log('\n--- Suite 4: Jarvis Agent Full Pipeline ---');
+  console.log('\n--- Suite 4: Ferralith Agent Full Pipeline ---');
 
   test('Stark Easter Egg triggers correctly', () => {
     assert.strictEqual(esPeticionCachimba('ponle más tabaco a la cachimba'), true);
@@ -210,13 +210,13 @@ async function runTests() {
     assert.strictEqual(toolsChitchat.length, 0, 'Pure chitchat should prune all tools');
   });
 
-  await asyncTest('End-to-end consultarJarvis conversational turn', async () => {
-    const reply = await consultarJarvis('Hola, preséntate brevemente en una frase.');
+  await asyncTest('End-to-end consultarFerralith conversational turn', async () => {
+    const reply = await consultarFerralith('Hola, preséntate brevemente en una frase.');
     assert(reply && reply.length > 5, 'Agent response should be non-empty');
   });
 
-  await asyncTest('End-to-end consultarJarvis tool execution (clima)', async () => {
-    const reply = await consultarJarvis('¿Qué tiempo hace en Madrid hoy?');
+  await asyncTest('End-to-end consultarFerralith tool execution (clima)', async () => {
+    const reply = await consultarFerralith('¿Qué tiempo hace en Madrid hoy?');
     assert(reply && reply.length > 10, 'Agent should execute weather tool and synthesize response');
     assert(/madrid|grado|temperatura|cielo|tiempo/i.test(reply), 'Response should mention weather facts');
   });

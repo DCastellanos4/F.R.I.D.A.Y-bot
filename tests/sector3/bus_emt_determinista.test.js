@@ -18,7 +18,7 @@ const dirEntorno = fs.mkdtempSync(path.join(os.tmpdir(), 'davis-bus-'));
 process.env.DAVIS_HISTORY_DIR = path.join(dirEntorno, 'history');
 process.env.NODE_ENV = 'test';
 
-const { analizarIntencion, consultarJarvis } = await import('../../src/core/jarvisAgent.js');
+const { analizarIntencion, consultarFerralith } = await import('../../src/core/ferralithAgent.js');
 const { esConsultaLlegadasBus, resolverParadaBus, registrarParadaFavorita } = await import('../../src/services/transportService.js');
 
 const rutaArchivoTransporte = path.join(dirEntorno, 'transporte.json');
@@ -74,7 +74,7 @@ function fetchEmtFalso(llamadas, arrive) {
 
 test('"dime buses de tajamar" consulta la API EMT con la parada 3355 y presenta sus datos', async () => {
   const llamadas = [];
-  const r = await consultarJarvis('dime buses de tajamar', [], opcionesBase({
+  const r = await consultarFerralith('dime buses de tajamar', [], opcionesBase({
     fetchFnEmt: fetchEmtFalso(llamadas, [
       { line: '143', destination: 'VILLA VALLECAS', estimateArrive: 30, DistanceBus: 100 },
       { line: '143', destination: 'VILLA VALLECAS', estimateArrive: 420, DistanceBus: 2500 }
@@ -90,7 +90,7 @@ test('"dime buses de tajamar" consulta la API EMT con la parada 3355 y presenta 
 
 test('si la EMT falla, lo dice y no inventa tiempos', async () => {
   const fallo = async () => { throw new Error('red caida'); };
-  const r = await consultarJarvis('que autobuses pasan por la parada 3355', [], opcionesBase({ fetchFnEmt: fallo }));
+  const r = await consultarFerralith('que autobuses pasan por la parada 3355', [], opcionesBase({ fetchFnEmt: fallo }));
   const texto = typeof r === 'string' ? r : r.respuesta;
   assert.match(texto, /no he podido consultar la EMT/i);
   assert.doesNotMatch(texto, /\d+ min/);
@@ -98,7 +98,7 @@ test('si la EMT falla, lo dice y no inventa tiempos', async () => {
 
 test('sin parada identificable pide aclaracion y no llama a la API ni al modelo', async () => {
   const llamadas = [];
-  const r = await consultarJarvis('dime los buses que pasan ahora', [], opcionesBase({ fetchFnEmt: fetchEmtFalso(llamadas, []) }));
+  const r = await consultarFerralith('dime los buses que pasan ahora', [], opcionesBase({ fetchFnEmt: fetchEmtFalso(llamadas, []) }));
   const texto = typeof r === 'string' ? r : r.respuesta;
   assert.equal(llamadas.length, 0);
   assert.match(texto, /parada/i);

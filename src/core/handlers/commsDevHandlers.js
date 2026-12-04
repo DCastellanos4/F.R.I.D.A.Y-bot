@@ -38,14 +38,14 @@ export function crearManejadoresComunicacionYDev() {
     },
     resumir_enlace: async (args, _opciones, deps) => {
       const resResumen = await generarResumenInteligente(args.url);
-      return { texto: deps.limpiarRespuestaJarvis ? deps.limpiarRespuestaJarvis(resResumen) : resResumen, enlaces: null };
+      return { texto: deps.limpiarRespuestaFerralith ? deps.limpiarRespuestaFerralith(resResumen) : resResumen, enlaces: null };
     },
     obtener_noticias_actuales: async (args) => {
       const cat = args.categoria || 'general';
       const data = await obtenerNoticiasEstructuradas(cat, 5);
       if (data.ok && data.articulos.length > 0) {
-        const textoParaJarvis = data.articulos.map((a) => `${a.id}. Titular: ${a.titulo}\nDetalle: ${a.resumen}`).join('\n\n');
-        return { texto: `Noticias reales recuperadas (${data.ramaNombre}):\n${textoParaJarvis}`, enlaces: data.articulos };
+        const textoParaFerralith = data.articulos.map((a) => `${a.id}. Titular: ${a.titulo}\nDetalle: ${a.resumen}`).join('\n\n');
+        return { texto: `Noticias reales recuperadas (${data.ramaNombre}):\n${textoParaFerralith}`, enlaces: data.articulos };
       }
       return { texto: 'No se pudieron recuperar noticias en este momento, señor.', enlaces: null };
     },
@@ -178,7 +178,7 @@ export function crearManejadoresComunicacionYDev() {
     },
     ejecutar_skill: async (args, opciones, deps) => {
       const res = await ejecutarSkill(args.nombre, args.argumentos || {}, {
-        ejecutor: (herramienta, argumentosPaso) => deps.ejecutarHerramientaJarvis(herramienta, argumentosPaso, opciones),
+        ejecutor: (herramienta, argumentosPaso) => deps.ejecutarHerramientaFerralith(herramienta, argumentosPaso, opciones),
         verificarPaso: (herramienta, argumentosPaso) => {
           if (deps.HERRAMIENTAS_ENVIO_TERCEROS?.has(herramienta) && deps.destinatarioVerificado && !deps.destinatarioVerificado(argumentosPaso.numero, opciones.mensajeUsuario, opciones.historial, opciones)) {
             return 'el numero de destino no consta en este chat ni en los contactos verificados';

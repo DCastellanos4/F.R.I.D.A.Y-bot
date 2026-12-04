@@ -1,7 +1,7 @@
 /**
  * traceService.js - Trazas del recorrido de mensajes (6 nov 2026)
  *
- * Por cada mensaje que procesa consultarJarvis registra, por chat, una
+ * Por cada mensaje que procesa consultarFerralith registra, por chat, una
  * linea JSONL con el recorrido: via de enrutado (reglas directas,
  * clasificador por modelo o desambiguacion), areas detectadas, numero de
  * herramientas ofrecidas, llamadas a herramientas con su ronda y

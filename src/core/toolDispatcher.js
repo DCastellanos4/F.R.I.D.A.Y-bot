@@ -1,7 +1,7 @@
 /**
  * toolDispatcher.js - Registro modular por dominio para la ejecucion de herramientas.
  *
- * Extrae el despacho de herramientas de jarvisAgent.js manteniendo intactas
+ * Extrae el despacho de herramientas de ferralithAgent.js manteniendo intactas
  * todas las firmas, contratos de respuesta y compatibilidad con mocks/deps.
  *
  * Politica estricta: cero emojis en codigo, comentarios y respuestas.
@@ -49,7 +49,7 @@ export function tieneManejadorHerramienta(nombreFuncion) {
 
 /**
  * Despacha una herramienta nativa registrada por dominio.
- * Devuelve { texto, enlaces } manteniendo el contrato historico de jarvisAgent.
+ * Devuelve { texto, enlaces } manteniendo el contrato historico de ferralithAgent.
  */
 export async function despacharHerramienta(nombreFuncion, args = {}, opciones = {}, deps = {}) {
   const manejador = REGISTRO_MANEJADORES.get(nombreFuncion);

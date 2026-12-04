@@ -24,7 +24,7 @@ import {
   crearSqliteHabitsStore,
   crearSqliteScheduledMessageStore
 } from '../../src/adapters/outbound/persistence/sqlite/sqliteDomainStores.js';
-import { ejecutarHerramienta } from '../../src/core/jarvisAgent.js';
+import { ejecutarHerramienta } from '../../src/core/ferralithAgent.js';
 import {
   registrarStoreCompraPorDefecto,
   listarCompra
@@ -135,7 +135,7 @@ test('Fase 1 - Bypass SQLite: registrar_habito y listar_habitos persisten en SQL
   }
 });
 
-test('Fase 1 - Robustez jarvisAgent: tipo_tunel nulo no arroja excepcion', async () => {
+test('Fase 1 - Robustez ferralithAgent: tipo_tunel nulo no arroja excepcion', async () => {
   const resTunel = await ejecutarHerramienta('manage_tunnel', {}, { tenantId: 'propietario' });
   assert.ok(resTunel && typeof resTunel.texto === 'string');
   assert.match(resTunel.texto, /Debes indicar el tipo de tunel/i);

@@ -26,11 +26,11 @@ import {
   formatearRutinasAprendidas
 } from '../../src/services/habitPatternPredictorService.js';
 import { generarBriefingCompleto, eliminarEmojis } from '../../src/services/dailyBriefing.js';
-import { NOMBRES_HERRAMIENTAS_JARVIS, MAPA_INTENCION_HERRAMIENTAS } from '../../src/core/tools.js';
+import { NOMBRES_HERRAMIENTAS_FERRALITH, MAPA_INTENCION_HERRAMIENTAS } from '../../src/core/tools.js';
 import { CLASIFICACION_HERRAMIENTAS } from '../../src/services/rbacService.js';
 import { HERRAMIENTAS_PERSONAL } from '../../src/services/specialistRouterService.js';
 import { HERRAMIENTAS_IDEMPOTENTES_SET } from '../../src/services/preSendGuardrailService.js';
-import { consultarJarvis, analizarIntencion } from '../../src/core/jarvisAgent.js';
+import { consultarFerralith, analizarIntencion } from '../../src/core/ferralithAgent.js';
 
 function crearDbTemporal() {
   const db = new Database(':memory:');
@@ -244,14 +244,14 @@ test('dailyBriefing incluye [SUGERENCIAS PREDICTIVAS DE RUTINA] solo cuando exis
 });
 
 test('cableado de consultar_rutinas_aprendidas en tools, rbac, specialistRouter y guardrails', () => {
-  assert.ok(NOMBRES_HERRAMIENTAS_JARVIS.has('consultar_rutinas_aprendidas'));
+  assert.ok(NOMBRES_HERRAMIENTAS_FERRALITH.has('consultar_rutinas_aprendidas'));
   assert.deepEqual(MAPA_INTENCION_HERRAMIENTAS.rutinas, ['consultar_rutinas_aprendidas']);
   assert.ok(CLASIFICACION_HERRAMIENTAS.datos_tenant.includes('consultar_rutinas_aprendidas'));
   assert.ok(HERRAMIENTAS_PERSONAL.includes('consultar_rutinas_aprendidas'));
   assert.ok(HERRAMIENTAS_IDEMPOTENTES_SET.has('consultar_rutinas_aprendidas'));
 });
 
-test('integracion consultarJarvis registra actividad post-turno, ignora chitchat y ejecuta consultar_rutinas_aprendidas', async () => {
+test('integracion consultarFerralith registra actividad post-turno, ignora chitchat y ejecuta consultar_rutinas_aprendidas', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'davis-routines-int-'));
   const db = crearDbTemporal();
   const store = crearSqliteRoutineStore(db);
@@ -263,7 +263,7 @@ test('integracion consultarJarvis registra actividad post-turno, ignora chitchat
 
     // 1) Turno real de clima -> registra actividad en routineStore
     let turnoClima = 0;
-    const resClima = await consultarJarvis('que tiempo hace en Madrid', [], {
+    const resClima = await consultarFerralith('que tiempo hace en Madrid', [], {
       chatId: 'routines-int-chat',
       carpetaTrazas: dir,
       rutaArchivoIdempotencia: path.join(dir, 'idemp.json'),
@@ -290,7 +290,7 @@ test('integracion consultarJarvis registra actividad post-turno, ignora chitchat
     assert.equal(resClima.traza.rutinaRegistrada, true);
 
     // 2) Chit-chat -> no registra actividad
-    const resChat = await consultarJarvis('hola, buenos dias', [], {
+    const resChat = await consultarFerralith('hola, buenos dias', [], {
       chatId: 'routines-int-chat',
       carpetaTrazas: dir,
       rutaArchivoIdempotencia: path.join(dir, 'idemp.json'),
@@ -306,10 +306,10 @@ test('integracion consultarJarvis registra actividad post-turno, ignora chitchat
     assert.equal(filas[0].intencion, 'clima');
     assert.equal(filas[0].herramienta, 'consultar_clima');
 
-    // 3) Consulta directa mediante handler consultar_rutinas_aprendidas en jarvisAgent
+    // 3) Consulta directa mediante handler consultar_rutinas_aprendidas en ferralithAgent
     let turnoRutinas = 0;
     let payloadToolRutinas = '';
-    const resConsulta = await consultarJarvis('dime mis rutinas aprendidas', [], {
+    const resConsulta = await consultarFerralith('dime mis rutinas aprendidas', [], {
       chatId: 'routines-int-chat',
       carpetaTrazas: dir,
       rutaArchivoIdempotencia: path.join(dir, 'idemp.json'),

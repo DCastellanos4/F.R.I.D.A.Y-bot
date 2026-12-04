@@ -19,7 +19,7 @@ import {
   HERRAMIENTAS_COMERCIO_CALENDARIO,
   CLASIFICACION_HERRAMIENTAS
 } from '../../src/services/rbacService.js';
-import { consultarJarvisEnAmbito } from '../../src/core/jarvisAgent.js';
+import { consultarFerralithEnAmbito } from '../../src/core/ferralithAgent.js';
 import { enqueueAlert, drainAlerts, drainTenantAlerts } from '../../src/services/alertQueueService.js';
 import { provisionarTenant } from '../../src/services/tenantProvisioningService.js';
 import { abrirBaseDatos } from '../../src/adapters/outbound/persistence/sqlite/connection.js';
@@ -42,7 +42,7 @@ test('1. RBAC: herramientas de calendario habilitadas para comercios (datos_tena
 
 test('2. Ruta determinista de calendario: multi-tenant RBAC, OAuth y zona horaria Europe/Madrid', async () => {
   // Sin permiso RBAC -> denegado
-  const denegado = await consultarJarvisEnAmbito('que eventos tengo hoy', [], {
+  const denegado = await consultarFerralithEnAmbito('que eventos tengo hoy', [], {
     tenantId: 'comercio_sin_permiso',
     controlUso: { autorizar: () => ({ permitido: true }) },
     rolDeTenant: () => 'usuario',
@@ -51,7 +51,7 @@ test('2. Ruta determinista de calendario: multi-tenant RBAC, OAuth y zona horari
   assert.match(denegado, /Capacidad no disponible/i);
 
   // Con permiso RBAC y Google Calendar del tenant -> devuelve hora en Europe/Madrid (08:00Z = 09:00 CET)
-  const permitido = await consultarJarvisEnAmbito('que eventos tengo hoy', [], {
+  const permitido = await consultarFerralithEnAmbito('que eventos tengo hoy', [], {
     tenantId: 'comercio_barberia',
     controlUso: { autorizar: () => ({ permitido: true }) },
     rolDeTenant: () => 'usuario',
@@ -292,7 +292,7 @@ test('6. Provisioning E2E: alta de tenant recibe permisos de calendario y agenda
   assert.strictEqual(g.ok, true);
 
   let usadoBearer = '';
-  const respuesta = await consultarJarvisEnAmbito('que eventos tengo hoy', [], {
+  const respuesta = await consultarFerralithEnAmbito('que eventos tengo hoy', [], {
     tenantId: 'clinica_sol',
     controlUso: { autorizar: () => ({ permitido: true }) },
     rolDeTenant: (id) => tenantRepo.obtener(id)?.rol || null,
@@ -358,7 +358,7 @@ test('7. Cache OAuth2 en Map por tenant y retry automatico ante 401', async () =
 test('8. Respuesta directa sin 2a llamada de sintesis solo para tenants (no propietario)', async () => {
   const uniq = Date.now();
   let llamadasLlmTenant = 0;
-  const respTenant = await consultarJarvisEnAmbito('agenda corte manana a las 10', [], {
+  const respTenant = await consultarFerralithEnAmbito('agenda corte manana a las 10', [], {
     tenantId: `barberia_${uniq}`,
     controlUso: { autorizar: () => ({ permitido: true }) },
     rolDeTenant: () => 'usuario',
@@ -381,7 +381,7 @@ test('8. Respuesta directa sin 2a llamada de sintesis solo para tenants (no prop
 
   // Propietario SI hace 2a llamada de sintesis
   let llamadasLlmOwner = 0;
-  const respOwner = await consultarJarvisEnAmbito('agenda corte manana a las 10', [], {
+  const respOwner = await consultarFerralithEnAmbito('agenda corte manana a las 10', [], {
     googleCalendarToken: 'ya29_owner',
     fetchFnCalendar: async (url, opts = {}) => {
       if (!opts.method || opts.method === 'GET') return { ok: true, json: async () => ({ items: [] }) };

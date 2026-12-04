@@ -13,7 +13,7 @@ import {
   clasificarIntencionConModelo,
   limpiarCacheClasificaciones
 } from '../../src/core/intentRouterService.js';
-import { consultarJarvisEnAmbito } from '../../src/core/jarvisAgent.js';
+import { consultarFerralithEnAmbito } from '../../src/core/ferralithAgent.js';
 
 test('parsearClasificacion soporta JSON con markdown y multiples intenciones', () => {
   const res = parsearClasificacion('```json\n{"intenciones": ["calendario", "correo"], "confianza": 0.92}\n```');
@@ -30,7 +30,7 @@ test('routerLlmPrincipal permite al LLM clasificar aunque el regex no o coincida
   limpiarCacheClasificaciones();
   let llamadas = 0;
   let toolsEnRondaPrincipal = [];
-  const res = await consultarJarvisEnAmbito('quiero organizar mi agenda y ver mis mails', [], {
+  const res = await consultarFerralithEnAmbito('quiero organizar mi agenda y ver mis mails', [], {
     tenantId: 'propietario',
     routerLlmPrincipal: true,
     retornarTraza: true,

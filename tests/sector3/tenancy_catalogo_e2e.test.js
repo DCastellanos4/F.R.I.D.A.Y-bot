@@ -7,14 +7,14 @@ import path from 'node:path';
 import os from 'node:os';
 const DIR=fs.mkdtempSync(path.join(os.tmpdir(),'tenant-catalog-'));
 process.env.DAVIS_DATA_DIR=DIR;
-const { consultarJarvisEnAmbito }=await import('../../src/core/jarvisAgent.js');
+const { consultarFerralithEnAmbito }=await import('../../src/core/ferralithAgent.js');
 const { CLASIFICACION_HERRAMIENTAS }=await import('../../src/services/rbacService.js');
 const allow=[...CLASIFICACION_HERRAMIENTAS.datos_tenant];
 const controlUso={autorizar:()=>({permitido:true})};
 async function tool(tid,name,args={},inspect=null) {
  const cap=[];let n=0;
  const chatCompletion=async(p)=>{cap.push(JSON.stringify(p));n++;return {model:'stub',message:n===1?{role:'assistant',content:'',tool_calls:[{id:'x'+name,function:{name,arguments:args}}]}:{role:'assistant',content:'1,2,3'}};};
- await consultarJarvisEnAmbito('usa la herramienta solicitada',[],{tenantId:tid,controlUso,rolDeTenant:()=> 'usuario',permitidasUsuario:allow,chatCompletion,chatId:'same-chat'});
+ await consultarFerralithEnAmbito('usa la herramienta solicitada',[],{tenantId:tid,controlUso,rolDeTenant:()=> 'usuario',permitidasUsuario:allow,chatCompletion,chatId:'same-chat'});
  if(inspect) inspect(cap.map(c=>JSON.parse(c)));
  const calls=cap.map(c=>JSON.parse(c).messages||[]).flat().filter(m=>m.role==='tool');
  assert.ok(calls.length>=1,'tool real produjo resultado '+name);

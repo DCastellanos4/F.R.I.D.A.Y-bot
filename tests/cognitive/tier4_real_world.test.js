@@ -24,7 +24,7 @@ import {
   generarMemoriasEjemplo
 } from './helpers/testFixtures.js';
 
-import { consultarJarvisAislado as consultarJarvis } from '../helpers/jarvisAislado.js';
+import { consultarFerralithAislado as consultarFerralith } from '../helpers/ferralithAislado.js';
 import {
   indexarMemoriasVectoriales,
   buscarMemoriaSemantica
@@ -116,7 +116,7 @@ describe('Tier 4: Real-World End-to-End Scenarios', () => {
       generar_changelog: async (args) => ({ texto: `Changelog propuesto desde ${args.desde}` })
     });
 
-    const respuesta = await consultarJarvis('Que tiempo hace hoy?', [], {
+    const respuesta = await consultarFerralith('Que tiempo hace hoy?', [], {
       chatCompletion: mockChat,
       ejecutores,
       maxRondasHerramientas: 5
@@ -177,7 +177,7 @@ describe('Tier 4: Real-World End-to-End Scenarios', () => {
       })
     });
 
-    const respuesta = await consultarJarvis('Que tiempo hace hoy?', [], {
+    const respuesta = await consultarFerralith('Que tiempo hace hoy?', [], {
       chatCompletion: mockChat,
       ejecutores,
       maxRondasHerramientas: 5
@@ -253,7 +253,7 @@ describe('Tier 4: Real-World End-to-End Scenarios', () => {
       listar_habitos: async () => ({ texto: 'Habito deporte: racha activa 12 dias' })
     });
 
-    const respuesta = await consultarJarvis('Que tiempo hace en la capital?', [], {
+    const respuesta = await consultarFerralith('Que tiempo hace en la capital?', [], {
       chatCompletion: mockChat,
       ejecutores,
       maxRondasHerramientas: 5
@@ -401,7 +401,7 @@ describe('Tier 4: Real-World End-to-End Scenarios', () => {
       consultar_clima: async (args) => ({ texto: `Clima en ${args.ciudad}: OK` })
     });
 
-    const respuesta = await consultarJarvis('Que tiempo hace en la capital?', [], {
+    const respuesta = await consultarFerralith('Que tiempo hace en la capital?', [], {
       chatCompletion: mockChat,
       ejecutores,
       maxRondasHerramientas: 5

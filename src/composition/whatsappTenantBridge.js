@@ -86,7 +86,7 @@ export function crearPuenteWhatsAppTenants({ tenantRepository, limitesStore, quo
   }
   return Object.freeze({
     procesar: (sock,msg) => procesar(sock,msg,false),
-    // Solo ensayo interno igual que consultarJarvisEnAmbito: no instalado en
+    // Solo ensayo interno igual que consultarFerralithEnAmbito: no instalado en
     // listener/API, no interruptor de entorno ni parametro de mensaje.
     procesarEnAmbito: (sock,msg) => procesar(sock,msg,true)
   });

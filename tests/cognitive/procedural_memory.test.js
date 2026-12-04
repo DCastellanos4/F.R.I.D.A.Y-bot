@@ -14,7 +14,7 @@ import {
   eliminarReglaProcedural,
   recuperarReglasRelevantes
 } from '../../src/services/proceduralMemoryService.js';
-import { consultarJarvis } from '../../src/core/jarvisAgent.js';
+import { consultarFerralith } from '../../src/core/ferralithAgent.js';
 
 function crearDbTemporal() {
   const db = new Database(':memory:');
@@ -77,7 +77,7 @@ test('SQLite proceduralStore aisla reglas por tenant y soporta alta, uso y borra
   db.close();
 });
 
-test('consultarJarvis inyecta reglas aprendidas en el prompt y auto-aprende correcciones duraderas', async () => {
+test('consultarFerralith inyecta reglas aprendidas en el prompt y auto-aprende correcciones duraderas', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'davis-proc-'));
   const rutaArchivo = path.join(dir, 'procedural.json');
 
@@ -91,7 +91,7 @@ test('consultarJarvis inyecta reglas aprendidas en el prompt y auto-aprende corr
   };
 
   // Turno 1: el usuario da una pauta duradera
-  const r1 = await consultarJarvis('De ahora en adelante cuando te pida un resumen hazlo siempre en 3 puntos.', [], {
+  const r1 = await consultarFerralith('De ahora en adelante cuando te pida un resumen hazlo siempre en 3 puntos.', [], {
     chatCompletion: fakeChat,
     rutaArchivoProcedural: rutaArchivo,
     chatId: 'test-proc-chat',
@@ -103,7 +103,7 @@ test('consultarJarvis inyecta reglas aprendidas en el prompt y auto-aprende corr
   assert.equal(listarReglasProcedurales({ rutaArchivo }).length, 1);
 
   // Turno 2: la regla debe llegar inyectada al prompt de sistema
-  await consultarJarvis('Resumeme las noticias de hoy', [], {
+  await consultarFerralith('Resumeme las noticias de hoy', [], {
     chatCompletion: fakeChat,
     rutaArchivoProcedural: rutaArchivo,
     chatId: 'test-proc-chat',

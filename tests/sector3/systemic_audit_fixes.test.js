@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { analizarIntencion } from '../../src/core/jarvisAgent.js';
+import { analizarIntencion } from '../../src/core/ferralithAgent.js';
 import { validarMensajeSalida, guardHallucinations } from '../../src/services/preSendGuardrailService.js';
 import { programarMensaje, cancelarMensajeProgramado, listarMensajesProgramados } from '../../src/services/scheduledMessageService.js';
 import { crearSqliteScheduledMessageStore } from '../../src/adapters/outbound/persistence/sqlite/sqliteDomainStores.js';

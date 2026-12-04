@@ -26,17 +26,17 @@ test('actual pipeline composition routes through ID bridge, retains original job
 test('BullMQ adapter passes only ID/custom jobId, single attempt, no linear backoff; close race guarded',async()=>{let added,handler,created=0;class Q{constructor(){created++;}on(){}async add(name,data,opts){added={name,data,opts};return {id:opts.jobId};}async close(){}}class W{constructor(name,fn,opts){handler=fn;assert.equal(opts.concurrency,1);}on(){}async close(){}}const a=crearBullmqQueueAdapter({cargarModulo:async()=>({Queue:Q,Worker:W})});const id='evt_12345678-1234-1234-1234-123456789abc';assert.equal(created,0);let got;await a.consumir(n=>{got=n;});await a.publicar({id});assert.deepEqual(added,{name:'outbox_id',data:{id},opts:{jobId:id,attempts:1,removeOnComplete:true,removeOnFail:true}});await handler({id,data:{id}});assert.deepEqual(got,{id});await assert.rejects(a.publicar({id,text:'PRIVATE'}),/ID_NOTIFICATION/);await assert.rejects(handler({id:'wrong',data:{id}}),/ID_BINDING/);await a.cerrar();await assert.rejects(a.publicar({id}),/CLOSED/);});
 test('malformed IDs cannot reach broker data or consumer execution',async()=>{const a=crearBullmqQueueAdapter({cargarModulo:async()=>{throw new Error('must not load');}});for(const id of ['123','with:colon','evt_bad','PRIVATE'])await assert.rejects(a.publicar({id}),/ID_NOTIFICATION/);assert.throws(()=>crearBullmqQueueAdapter({url:'redis://remote.example:6379'}),/LOCAL_REDIS/);await a.cerrar();});
 test('actual core preserves planned uncertain action through three resumes/checkpoints without tool replay',async()=>{
- const {consultarJarvisAislado}=await import('../helpers/jarvisAislado.js');
+ const {consultarFerralithAislado}=await import('../helpers/ferralithAislado.js');
  const name='herramienta_efecto_prueba',args=JSON.stringify({valor:'A'}),key=`${name}:${args}`;let checkpoint={accionesPlanificadas:[key],accionesConEfectos:[]};let calls=0;
  for(let resume=0;resume<3;resume++){
   let rounds=0;const saved=[];
-  await consultarJarvisAislado('ejecuta la accion de prueba',[],{chatId:'uncertain-resume-'+resume,checkpointInicial:checkpoint,ejecutores:{[name]:async()=>{calls++;return 'must not replay';}},chatCompletion:async()=>({message:++rounds===1?{content:'',tool_calls:[{id:'c1',function:{name,arguments:args}}]}:{content:'final'}}),onCheckpointRonda:(r,s)=>saved.push(s)});
+  await consultarFerralithAislado('ejecuta la accion de prueba',[],{chatId:'uncertain-resume-'+resume,checkpointInicial:checkpoint,ejecutores:{[name]:async()=>{calls++;return 'must not replay';}},chatCompletion:async()=>({message:++rounds===1?{content:'',tool_calls:[{id:'c1',function:{name,arguments:args}}]}:{content:'final'}}),onCheckpointRonda:(r,s)=>saved.push(s)});
   assert.equal(calls,0);assert.ok(saved.length);checkpoint=saved.at(-1);assert.ok(checkpoint.accionesPlanificadas.includes(key));assert.equal(checkpoint.accionesConEfectos.includes(key),false);
  }
 });
 test('actual core ownership pre-invocation guard blocks executor on lost claim',async()=>{
- const {consultarJarvisAislado}=await import('../helpers/jarvisAislado.js');let calls=0,round=0;
- await consultarJarvisAislado('consulta el clima',[],{chatId:'stale-readonly',ejecutores:{consultar_clima:async()=>{calls++;return 'must not execute';}},antesInvocarHerramienta:()=>{throw new Error('RF01_CLAIM_LOST');},chatCompletion:async()=>({message:++round===1?{content:'',tool_calls:[{id:'c1',function:{name:'consultar_clima',arguments:'{}'}}]}:{content:'final'}})});
+ const {consultarFerralithAislado}=await import('../helpers/ferralithAislado.js');let calls=0,round=0;
+ await consultarFerralithAislado('consulta el clima',[],{chatId:'stale-readonly',ejecutores:{consultar_clima:async()=>{calls++;return 'must not execute';}},antesInvocarHerramienta:()=>{throw new Error('RF01_CLAIM_LOST');},chatCompletion:async()=>({message:++round===1?{content:'',tool_calls:[{id:'c1',function:{name:'consultar_clima',arguments:'{}'}}]}:{content:'final'}})});
  assert.equal(calls,0);
 });
 test('adapter initialization failure retains consumer intent, retries on later reconciliation publication',async()=>{

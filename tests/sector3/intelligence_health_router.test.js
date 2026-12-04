@@ -25,9 +25,9 @@ process.env.NODE_ENV = 'test';
 
 const router = await import('../../src/core/intentRouterService.js');
 const { crearJsonlClassifierMetricsStore } = await import('../../src/adapters/outbound/persistence/jsonlClassifierMetricsStore.js');
-const agente = await import('../../src/core/jarvisAgent.js');
-const { consultarJarvisAislado } = await import('../helpers/jarvisAislado.js');
-const { herramientasJarvis } = await import('../../src/core/tools.js');
+const agente = await import('../../src/core/ferralithAgent.js');
+const { consultarFerralithAislado } = await import('../helpers/ferralithAislado.js');
+const { herramientasFerralith } = await import('../../src/core/tools.js');
 
 function rutaMetricas(nombre) {
   return path.join(dirEntorno, nombre);
@@ -41,7 +41,7 @@ function chatCon(respuesta) {
 
 test('dos niveles: seleccion >128 se reduce a las areas dominantes elegidas por el modelo', async () => {
   const r = await agente.resolverSeleccionConDosNiveles({
-    seleccion: herramientasJarvis, // 136 > 128
+    seleccion: herramientasFerralith, // 136 > 128
     intenciones: ['estudio', 'finanzas', 'clima'],
     mensaje: 'organiza mi semana de estudio y apunta lo que gaste en libros',
     deps: { chatCompletion: chatCon('estudio, finanzas') }
@@ -56,7 +56,7 @@ test('dos niveles: seleccion >128 se reduce a las areas dominantes elegidas por 
 
 test('dos niveles: si el modelo no responde algo aprovechable, politica honesta (0 herramientas + directiva)', async () => {
   const r = await agente.resolverSeleccionConDosNiveles({
-    seleccion: herramientasJarvis,
+    seleccion: herramientasFerralith,
     intenciones: ['estudio', 'finanzas'],
     mensaje: 'liada gorda con todo a la vez',
     deps: { chatCompletion: chatCon('no sabria decirte') }
@@ -67,7 +67,7 @@ test('dos niveles: si el modelo no responde algo aprovechable, politica honesta 
 
 test('dos niveles: seleccion que cabe pasa sin llamar al modelo', async () => {
   let llamadas = 0;
-  const tres = herramientasJarvis.slice(0, 3);
+  const tres = herramientasFerralith.slice(0, 3);
   const r = await agente.resolverSeleccionConDosNiveles({
     seleccion: tres,
     intenciones: ['clima'],
@@ -174,7 +174,7 @@ test('error de herramienta de solo lectura: el modelo recibe la pista y reintent
       return 'Dato encontrado: talla 43';
     }
   };
-  const respuesta = await consultarJarvisAislado('cuando es el cumple de Marta?', [], { chatCompletion, ejecutores });
+  const respuesta = await consultarFerralithAislado('cuando es el cumple de Marta?', [], { chatCompletion, ejecutores });
   assert.equal(ejecutadas.length, 2, 'la herramienta se ejecuto dos veces (fallo + reintento)');
   assert.deepEqual(ejecutadas[0], {});
   assert.deepEqual(ejecutadas[1], { consulta: 'talla zapatillas' }, 'el reintento uso los argumentos corregidos');

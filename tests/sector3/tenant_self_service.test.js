@@ -14,7 +14,7 @@ import {
 } from '../../src/services/tenantSelfService.js';
 import { crearTenantQuotaService, PLANES } from '../../src/services/tenantQuotaService.js';
 import { puedeEjecutarHerramienta } from '../../src/services/rbacService.js';
-import { consultarJarvisAislado } from '../helpers/jarvisAislado.js';
+import { consultarFerralithAislado } from '../helpers/ferralithAislado.js';
 import { registrarStoreUsoPorDefecto } from '../../src/services/usageLedgerService.js';
 
 test('TenantSelfService: consultarCuotaTexto formatea estado de cuota correctamente', () => {
@@ -116,7 +116,7 @@ test('TenantSelfService: agente ejecuta herramientas consultar_cuota_tenant y so
     const quota = crearTenantQuotaService();
     quota.asignarPlan('tenant-x', 'demo');
 
-    const respuestaCuota = await consultarJarvisAislado('cual es mi cuota restante?', [], {
+    const respuestaCuota = await consultarFerralithAislado('cual es mi cuota restante?', [], {
       tenantId: 'tenant-x',
       rolDeTenant: () => 'usuario',
       permisosDeTenant: () => ['consultar_cuota_tenant', 'solicitar_upgrade_tenant'],

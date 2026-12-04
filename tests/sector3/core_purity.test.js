@@ -40,6 +40,6 @@ test('los puertos no importan adaptadores ni servicios (dependencia hacia dentro
 test('el canal CLI funcional entra por el mismo puerto que WhatsApp', async () => {
   // chat.js (canal CLI real) ya no importa el cerebro directamente.
   const chatJs = fs.readFileSync(path.join(PROJECT_ROOT, 'chat.js'), 'utf8');
-  assert.ok(!/from\s+['"]\.\/src\/core\/jarvisAgent\.js['"]/.test(chatJs), 'chat.js importa el agente directamente');
+  assert.ok(!/from\s+['"]\.\/src\/core\/ferralithAgent\.js['"]/.test(chatJs), 'chat.js importa el agente directamente');
   assert.ok(chatJs.includes("channel: 'cli'"), 'chat.js no construye su InboundMessage cli');
 });

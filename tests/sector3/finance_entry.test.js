@@ -146,7 +146,7 @@ test('Entrada real: foto sin pinta de ticket no activa el pipeline', async () =>
 });
 
 test('Router: un mensaje de finanzas selecciona el catalogo del bloque sin safety net', async () => {
-  const { analizarIntencion } = await import('../../src/core/jarvisAgent.js');
+  const { analizarIntencion } = await import('../../src/core/ferralithAgent.js');
   const ruta = analizarIntencion('registra un gasto de 12,50 en Mercadona');
   assert.equal(ruta.safetyNet, false, 'la intencion finanzas existe, no cae en safety net');
   assert.ok(ruta.intenciones.includes('finanzas'));

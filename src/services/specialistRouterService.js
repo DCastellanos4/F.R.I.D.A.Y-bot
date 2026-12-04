@@ -8,7 +8,7 @@
  * Strict Policy: Zero Emojis en todo el codigo, comentarios, respuestas y logs.
  */
 
-import { herramientasJarvis } from '../core/tools.js';
+import { herramientasFerralith } from '../core/tools.js';
 
 export const LIMITE_HERRAMIENTAS_ESPECIALISTA = 128;
 
@@ -601,7 +601,7 @@ export function obtenerConfiguracionEspecialista(especialista) {
  * el catalogo de herramientas disponibles para acotarlo de forma segura bajo el limite de 128.
  *
  * @param {string|object} mensajeUsuario - Mensaje o peticion del usuario.
- * @param {Array} [herramientasDisponibles] - Catalogo de herramientas (objetos o cadenas). Si es omitido o nulo, usa herramientasJarvis.
+ * @param {Array} [herramientasDisponibles] - Catalogo de herramientas (objetos o cadenas). Si es omitido o nulo, usa herramientasFerralith.
  * @param {object} [opciones={}] - Opciones adicionales (contexto, especialistaForzado, maxHerramientas, etc.).
  * @returns {{ especialista: string, confianza: number, razon: string, configuracion: object, herramientas: Array, herramientasFiltradas: Array }}
  */
@@ -622,7 +622,7 @@ export function enrutarYFiltrarHerramientas(mensajeUsuario, herramientasDisponib
   // 3. Seleccion del catalogo base
   const catalogo = (herramientasDisponibles !== undefined && herramientasDisponibles !== null)
     ? herramientasDisponibles
-    : herramientasJarvis;
+    : herramientasFerralith;
 
   const listaHerramientas = Array.isArray(catalogo) ? catalogo : [];
 
@@ -656,7 +656,7 @@ export function enrutarYFiltrarHerramientas(mensajeUsuario, herramientasDisponib
     'exportar_resumen_trimestral'
   ]);
   const nombresCatalogoCompleto = new Set(
-    herramientasJarvis.map((h) => (typeof h === 'string' ? h : (h?.function?.name || h?.name))).filter(Boolean)
+    herramientasFerralith.map((h) => (typeof h === 'string' ? h : (h?.function?.name || h?.name))).filter(Boolean)
   );
   const inexistentes = [...permitidas].filter((n) => !nombresCatalogoCompleto.has(n) && !HERRAMIENTAS_MCP_CONOCIDAS.has(n));
   if (inexistentes.length > 0) {

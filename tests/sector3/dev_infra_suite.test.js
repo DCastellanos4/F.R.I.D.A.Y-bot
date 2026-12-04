@@ -2,7 +2,7 @@
  * dev_infra_suite.test.js - Verificacion integral de Knowledge Graph, Fallback LLM y Backup Nocturno.
  *
  * Cobertura:
- * 1. Knowledge Graph SQLite multi-tenant (Migracion 015, store, container y jarvisAgent).
+ * 1. Knowledge Graph SQLite multi-tenant (Migracion 015, store, container y ferralithAgent).
  * 2. Fallback LLM con llama-3.3-70b-versatile y destierro total de qwen.
  * 3. Backup nocturno con destino configurado y politica de ultimo backup.
  *

@@ -4,7 +4,7 @@
  * Verificacion unitaria de las tres funcionalidades implementadas por dev-features:
  * 1. Google Calendar bidireccional (crear, modificar, cancelar local y remoto via mock).
  * 2. Precios de viajes y transporte vivo (tarifas de Renfe, corredores AVE/MD/Cercanias y comprobacion funcional).
- * 3. Herramientas del Agente GitHub autonomo registradas en tools y despachadas en jarvisAgent.
+ * 3. Herramientas del Agente GitHub autonomo registradas en tools y despachadas en ferralithAgent.
  *
  * Strict Policy: Zero Emojis.
  */
@@ -38,8 +38,8 @@ import {
   ejecutarTareaProgramacion
 } from '../../src/services/githubAgentService.js';
 
-import { herramientasJarvis, MAPA_INTENCION_HERRAMIENTAS, NOMBRES_HERRAMIENTAS_JARVIS } from '../../src/core/tools.js';
-import { consultarJarvis, analizarIntencion } from '../../src/core/jarvisAgent.js';
+import { herramientasFerralith, MAPA_INTENCION_HERRAMIENTAS, NOMBRES_HERRAMIENTAS_FERRALITH } from '../../src/core/tools.js';
+import { consultarFerralith, analizarIntencion } from '../../src/core/ferralithAgent.js';
 
 const dirTmp = fs.mkdtempSync(path.join(os.tmpdir(), 'davis-features-test-'));
 const rutaArchivoCal = path.join(dirTmp, 'cal_test.json');
@@ -187,10 +187,10 @@ test('2. Viajes: comprobarRutasProgramado funcional conectado a tarifas de Renfe
   assert.strictEqual(rutas[0].historial[0].fuente, 'renfe_tarifas_gtfs');
 });
 
-// --- 3. Herramientas registradas en tools.js y despachadas en jarvisAgent.js ---
+// --- 3. Herramientas registradas en tools.js y despachadas en ferralithAgent.js ---
 
 test('3. Tools: herramientas registradas en tools.js y MAPA_INTENCION_HERRAMIENTAS', () => {
-  const nombres = herramientasJarvis.map((h) => h.function.name);
+  const nombres = herramientasFerralith.map((h) => h.function.name);
 
   // Calendar
   assert.ok(nombres.includes('conectar_google'));
@@ -212,9 +212,9 @@ test('3. Tools: herramientas registradas en tools.js y MAPA_INTENCION_HERRAMIENT
     'crear_rama_trabajo', 'crear_commit', 'abrir_pull_request', 'empujar_rama', 'ejecutar_tarea_programacion'
   ]);
 
-  // Set de telemetria NOMBRES_HERRAMIENTAS_JARVIS actualizado
-  assert.ok(NOMBRES_HERRAMIENTAS_JARVIS.has('crear_evento'));
-  assert.ok(NOMBRES_HERRAMIENTAS_JARVIS.has('crear_rama_trabajo'));
+  // Set de telemetria NOMBRES_HERRAMIENTAS_FERRALITH actualizado
+  assert.ok(NOMBRES_HERRAMIENTAS_FERRALITH.has('crear_evento'));
+  assert.ok(NOMBRES_HERRAMIENTAS_FERRALITH.has('crear_rama_trabajo'));
 });
 
 test('3. Enrutador: analizarIntencion detecta intenciones de calendario y github', () => {
@@ -230,7 +230,7 @@ test('3. Enrutador: analizarIntencion detecta intenciones de calendario y github
   assert.ok(namesGit.includes('crear_commit'));
 });
 
-test('3. Despacho jarvisAgent: herramientas de calendar y github se ejecutan correctamente', async () => {
+test('3. Despacho ferralithAgent: herramientas de calendar y github se ejecutan correctamente', async () => {
   const chatSimulado = (toolCall) => async ({ messages }) => {
     const ultimo = messages[messages.length - 1];
     if (ultimo.role === 'tool') {
@@ -255,7 +255,7 @@ test('3. Despacho jarvisAgent: herramientas de calendar y github se ejecutan cor
     }
   });
 
-  const resCal = await consultarJarvis('agenda reunion', {
+  const resCal = await consultarFerralith('agenda reunion', {
     chatCompletion: chatCal,
     googleCalendarToken: 'ya29_test',
     fetchFnCalendar: async () => ({
@@ -283,7 +283,7 @@ test('3. Despacho jarvisAgent: herramientas de calendar y github se ejecutan cor
     }
   });
 
-  const resGit = await consultarJarvis('crea una rama feat/test', {
+  const resGit = await consultarFerralith('crea una rama feat/test', {
     chatCompletion: chatGit,
     execGit: mockExecGit
   });

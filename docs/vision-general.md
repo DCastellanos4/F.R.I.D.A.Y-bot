@@ -15,7 +15,7 @@ memoria persistente, monitores proactivos y una API REST auxiliar.
   [Datos y persistencia](datos.md) y [Persistencia SQLite](persistencia-sqlite.md).
 
 Algunos identificadores internos conservan el nombre historico J.A.R.V.I.S.
-(procesos `jarvis-api` y `jarvis-whatsapp`, `jarvisAgent.js`, rutas
+(procesos `jarvis-api` y `jarvis-whatsapp`, `ferralithAgent.js`, rutas
 `~/jarvis*` en el servidor). Es el mismo proyecto.
 
 ## Procesos

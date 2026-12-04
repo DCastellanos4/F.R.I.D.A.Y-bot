@@ -4,7 +4,7 @@
  * empleo: sin este test, los servicios de candidaturas y radar podrian
  * existir y pasar sus pruebas unitarias sin estar conectados al agente.
  * Verifica:
- *   1. El mensaje alcanza a Jarvis y dispara la herramienta (via LLM simulado).
+ *   1. El mensaje alcanza a Ferralith y dispara la herramienta (via LLM simulado).
  *   2. El efecto de estado ocurre en el almacenamiento inyectado (temporal).
  *   3. Las respuestas salen por el socket.
  *   4. El radar usa los deps inyectados (sin red real).
@@ -85,7 +85,7 @@ test('Entrada real: registrar_candidatura persiste en almacenamiento inyectado y
   assert.equal(guardadas[0].empresa, 'Acme');
   assert.equal(guardadas[0].puesto, 'Full Stack');
 
-  assert.ok(llamadas.some((l) => l.tools > 0), 'Jarvis recibio el catalogo de herramientas');
+  assert.ok(llamadas.some((l) => l.tools > 0), 'Ferralith recibio el catalogo de herramientas');
   assert.ok(llamadas.some((l) => l.roles.includes('tool')), 'el resultado de la herramienta volvio al LLM');
 });
 
@@ -130,7 +130,7 @@ test('Entrada real: escanear_ofertas_empleo usa deps del radar inyectados (sin r
 });
 
 test('Router: un mensaje de empleo selecciona el catalogo del bloque sin safety net', async () => {
-  const { analizarIntencion } = await import('../../src/core/jarvisAgent.js');
+  const { analizarIntencion } = await import('../../src/core/ferralithAgent.js');
   const ruta = analizarIntencion('busca ofertas de empleo nuevas');
   assert.equal(ruta.safetyNet, false, 'la intencion empleo existe, no cae en safety net');
   assert.ok(ruta.intenciones.includes('empleo'));
@@ -141,7 +141,7 @@ test('Router: un mensaje de empleo selecciona el catalogo del bloque sin safety 
 });
 
 test('Activacion del radar exige peticion explicita de David, no solo activo:true del modelo', async () => {
-  const { consultarJarvisAislado: consultarJarvis } = await import('../helpers/jarvisAislado.js');
+  const { consultarFerralithAislado: consultarFerralith } = await import('../helpers/ferralithAislado.js');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'davis-activacion-'));
   const radarDeps = {
     rutaConfig: path.join(dir, 'radar.json'),
@@ -160,7 +160,7 @@ test('Activacion del radar exige peticion explicita de David, no solo activo:tru
     if (ultimo.role === 'tool') { resultadoHerramienta = ultimo.content; return { message: { content: 'Cerrado.' } }; }
     return { message: { content: '', tool_calls: [{ id: 'a1', function: { name: 'configurar_radar_ofertas', arguments: { palabrasClave: ['node'], activo: true } } }] } };
   };
-  await consultarJarvis('configura el radar con palabras clave node', [], { chatCompletion: chatSinOrden, radarDeps });
+  await consultarFerralith('configura el radar con palabras clave node', [], { chatCompletion: chatSinOrden, radarDeps });
   assert.notEqual(leerActivo(), true, 'sin peticion explicita no se activa');
   assert.match(resultadoHerramienta, /NO he activado el radar/);
   // Pero la configuracion no sensible si se guardo
@@ -172,6 +172,6 @@ test('Activacion del radar exige peticion explicita de David, no solo activo:tru
     if (ultimo.role === 'tool') return { message: { content: 'Cerrado.' } };
     return { message: { content: '', tool_calls: [{ id: 'a2', function: { name: 'configurar_radar_ofertas', arguments: { activo: true } } }] } };
   };
-  await consultarJarvis('activa el radar', [], { chatCompletion: chatConOrden, radarDeps });
+  await consultarFerralith('activa el radar', [], { chatCompletion: chatConOrden, radarDeps });
   assert.equal(leerActivo(), true, 'con peticion explicita si se activa');
 });

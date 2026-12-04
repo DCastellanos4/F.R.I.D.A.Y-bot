@@ -27,7 +27,7 @@ process.env.DAVIS_HISTORY_DIR = path.join(dirEntorno, 'history');
 process.env.NODE_ENV = 'test';
 
 const bot = await import('../../whatsappBot.js');
-const { herramientasJarvis, limitarHerramientasParaProveedor, LIMITE_HERRAMIENTAS_PROVEEDOR } = await import('../../src/core/tools.js');
+const { herramientasFerralith, limitarHerramientasParaProveedor, LIMITE_HERRAMIENTAS_PROVEEDOR } = await import('../../src/core/tools.js');
 
 const JID_DAVID = '123456789012345@lid';
 
@@ -98,7 +98,7 @@ test('Regresion 400 y Renfe: mensaje generico SIN clasificador ofrece el catalog
 });
 
 test('Regresion Renfe (8 nov 2026): frases naturales de tren enrutan a transporte sin clasificador', async () => {
-  const { seleccionarHerramientasPorIntencion } = await import('../../src/core/jarvisAgent.js');
+  const { seleccionarHerramientasPorIntencion } = await import('../../src/core/ferralithAgent.js');
   // Frases exactas que David envio y el regex de transporte no reconocia.
   const frases = [
     'dime los trenes que salen ahora mismo de aranjuez',
@@ -149,7 +149,7 @@ test('Multi-intencion, URL y caso especial: siempre <=128 y con las herramientas
 });
 
 test('URL: el router selecciona navegacion/resumen y el consumo queda acotado a <=128', async () => {
-  const { seleccionarHerramientasPorIntencion } = await import('../../src/core/jarvisAgent.js');
+  const { seleccionarHerramientasPorIntencion } = await import('../../src/core/ferralithAgent.js');
   const sel = seleccionarHerramientasPorIntencion('abre la pagina https://example.com/articulo y dime de que va');
   const nombres = sel.map((t) => t.function.name);
   assert.ok(nombres.includes('navegar_y_leer_noticia'), 'el router ofrece navegacion para una URL');
@@ -231,13 +231,13 @@ test('Regresion amplia: mensajes ordinarios siguen respondiendo con sus herramie
 });
 
 test('Politica >128 (boundary, inyeccion determinista): seleccion sobredimensionada -> 0 herramientas + directiva de dividir; bajo limite intacta', async () => {
-  const { aplicarPoliticaLimiteSeleccion } = await import('../../src/core/jarvisAgent.js');
+  const { aplicarPoliticaLimiteSeleccion } = await import('../../src/core/ferralithAgent.js');
   // Inyeccion directa del catalogo completo (136) como resultado del selector
-  const sobredimensionada = aplicarPoliticaLimiteSeleccion(herramientasJarvis);
-  assert.equal(herramientasJarvis.length > LIMITE_HERRAMIENTAS_PROVEEDOR, true, 'el catalogo actual supera el limite: la inyeccion es real');
+  const sobredimensionada = aplicarPoliticaLimiteSeleccion(herramientasFerralith);
+  assert.equal(herramientasFerralith.length > LIMITE_HERRAMIENTAS_PROVEEDOR, true, 'el catalogo actual supera el limite: la inyeccion es real');
   assert.equal(sobredimensionada.herramientas.length, 0, 'no se trunca en silencio: se retiran todas');
   assert.ok(sobredimensionada.directiva.includes('DIRECTIVA DE ALCANCE'), 'directiva honesta de dividir');
-  const justo = aplicarPoliticaLimiteSeleccion(herramientasJarvis.slice(0, LIMITE_HERRAMIENTAS_PROVEEDOR));
+  const justo = aplicarPoliticaLimiteSeleccion(herramientasFerralith.slice(0, LIMITE_HERRAMIENTAS_PROVEEDOR));
   assert.equal(justo.herramientas.length, LIMITE_HERRAMIENTAS_PROVEEDOR, 'en el limite exacto se respeta la seleccion');
   assert.equal(justo.directiva, '');
   const nula = aplicarPoliticaLimiteSeleccion(null);
@@ -245,15 +245,15 @@ test('Politica >128 (boundary, inyeccion determinista): seleccion sobredimension
 });
 
 test('Limitador: catalogo sobredimensionado preserva primero las herramientas en uso y el esquema completo', () => {
-  const extra = herramientasJarvis[herramientasJarvis.length - 1];
+  const extra = herramientasFerralith[herramientasFerralith.length - 1];
   const historial = [{ role: 'assistant', tool_calls: [{ id: 'x', function: { name: extra.function.name, arguments: {} } }] }];
-  const seleccion = limitarHerramientasParaProveedor(herramientasJarvis, historial, 100);
+  const seleccion = limitarHerramientasParaProveedor(herramientasFerralith, historial, 100);
   assert.equal(seleccion.length, 100, 'acota exactamente al limite');
   assert.ok(seleccion.some((t) => t.function.name === extra.function.name), 'la herramienta en uso sobrevive al recorte');
   for (const t of seleccion) {
     assert.equal(t.type, 'function', 'objeto de herramienta completo');
     assert.ok(t.function?.name && t.function?.parameters, 'esquema valido');
   }
-  assert.equal(limitarHerramientasParaProveedor(herramientasJarvis.slice(0, 10)).length, 10, 'bajo el limite se devuelve intacto');
+  assert.equal(limitarHerramientasParaProveedor(herramientasFerralith.slice(0, 10)).length, 10, 'bajo el limite se devuelve intacto');
   assert.deepEqual(limitarHerramientasParaProveedor(null), [], 'entrada invalida -> lista vacia');
 });

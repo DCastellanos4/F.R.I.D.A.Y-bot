@@ -10,7 +10,7 @@
  *
  * Strict Policy: Zero Emojis.
  */
-import { consultarJarvis, consultarJarvisEnAmbito } from './jarvisAgent.js';
+import { consultarFerralith, consultarFerralithEnAmbito } from './ferralithAgent.js';
 import { afirmarLLMProvider } from '../ports/outbound/LLMProviderPort.js';
 import { afirmarMemoryRepository } from '../ports/outbound/MemoryRepositoryPort.js';
 import { conSpan, hashSesion } from '../observability/telemetry.js';
@@ -188,7 +188,7 @@ export function crearMessageProcessor({ llmProvider, memoryRepository, metricasC
             console.warn('[RF-02] Conversacion nivel 1 no disponible; camino historico:', errConv && errConv.message);
           }
         }
-        const respuestaFinal = await (enAmbito ? consultarJarvisEnAmbito : consultarJarvis)(inbound.text, historial, opcionesConPuertos);
+        const respuestaFinal = await (enAmbito ? consultarFerralithEnAmbito : consultarFerralith)(inbound.text, historial, opcionesConPuertos);
         if (typeof respuestaFinal === 'string' && respuestaFinal.trim()) {
           const esTenantAjeno = Boolean(tid && tid !== 'propietario');
           dispararExtraccionGrafoAsincrona(inbound.text, respuestaFinal, {

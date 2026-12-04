@@ -15,7 +15,7 @@ import QRCode from 'qrcode-terminal/vendor/QRCode/index.js';
 import QRErrorCorrectLevel from 'qrcode-terminal/vendor/QRCode/QRErrorCorrectLevel.js';
 import { DATA_DIR } from '../../../config/paths.js';
 import { afirmarTenantId, TENANT_PROPIETARIO } from '../../../core/tenancy.js';
-import { consultarJarvisEnAmbito } from '../../../core/jarvisAgent.js';
+import { consultarFerralithEnAmbito } from '../../../core/ferralithAgent.js';
 import { obtenerFichaComercio } from '../../../services/businessProfileService.js';
 
 const PAUSA_HUMANA_MS = 2 * 60 * 60 * 1000;
@@ -86,7 +86,7 @@ export async function procesarMensajeSesionComercio({ tenantId, sock, msg, deps 
   }
 
   const rol = esDueno ? 'usuario' : 'cliente_final';
-  const procesador = deps.procesarMensaje || consultarJarvisEnAmbito;
+  const procesador = deps.procesarMensaje || consultarFerralithEnAmbito;
 
   const ficha = obtenerFichaComercio(tenantId, { store: deps.businessProfileStore });
   const jidDuenoRaw = tenantRepo?.buscarIdentidadPorTenant?.(tenantId, 'whatsapp') || null;

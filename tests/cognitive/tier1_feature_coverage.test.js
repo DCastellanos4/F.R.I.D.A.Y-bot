@@ -18,7 +18,7 @@ import {
   generarMemoriasEjemplo
 } from './helpers/testFixtures.js';
 
-import { consultarJarvisAislado as consultarJarvis } from '../helpers/jarvisAislado.js';
+import { consultarFerralithAislado as consultarFerralith } from '../helpers/ferralithAislado.js';
 import {
   computeCosineSimilarity,
   tokenizarTexto,
@@ -82,7 +82,7 @@ describe('Tier 1: Feature Contract Coverage', () => {
         })
       });
 
-      const respuesta = await consultarJarvis('Que tiempo hace en Madrid?', [], {
+      const respuesta = await consultarFerralith('Que tiempo hace en Madrid?', [], {
         chatCompletion: mockChat,
         ejecutores,
         maxRondasHerramientas: 5
@@ -140,7 +140,7 @@ describe('Tier 1: Feature Contract Coverage', () => {
         consultar_clima: async (args) => ({ texto: `Clima en ${args.ciudad}: 20C` })
       });
 
-      const respuesta = await consultarJarvis('Que tiempo hace en Madrid y Barcelona?', [], {
+      const respuesta = await consultarFerralith('Que tiempo hace en Madrid y Barcelona?', [], {
         chatCompletion: mockChat,
         ejecutores,
         maxRondasHerramientas: 5
@@ -167,7 +167,7 @@ describe('Tier 1: Feature Contract Coverage', () => {
 
       const { ejecutores, llamadas } = crearEjecutoresMock();
 
-      const respuesta = await consultarJarvis('Hola Jarvis', [], {
+      const respuesta = await consultarFerralith('Hola Ferralith', [], {
         chatCompletion: mockChat,
         ejecutores,
         maxRondasHerramientas: 5
@@ -203,7 +203,7 @@ describe('Tier 1: Feature Contract Coverage', () => {
         consulta_reiterada: async (args) => ({ texto: `Iteracion ${args.iter} procesada.` })
       });
 
-      const respuesta = await consultarJarvis('Bucle infinito', [], {
+      const respuesta = await consultarFerralith('Bucle infinito', [], {
         chatCompletion: infiniteToolMock,
         ejecutores,
         maxRondasHerramientas: 5
@@ -248,7 +248,7 @@ describe('Tier 1: Feature Contract Coverage', () => {
         herramienta_beta: async () => ({ texto: 'Beta OK' })
       });
 
-      const respuesta = await consultarJarvis('Ejecuta alfa y beta en paralelo', [], {
+      const respuesta = await consultarFerralith('Ejecuta alfa y beta en paralelo', [], {
         chatCompletion: mockChat,
         ejecutores,
         maxRondasHerramientas: 5
@@ -290,7 +290,7 @@ describe('Tier 1: Feature Contract Coverage', () => {
       });
 
       const trazaObservada = [];
-      const respuesta = await consultarJarvis('Diagnostico', [], {
+      const respuesta = await consultarFerralith('Diagnostico', [], {
         chatCompletion: mockChat,
         ejecutores,
         observarInvocacion: (nombre) => trazaObservada.push(nombre),

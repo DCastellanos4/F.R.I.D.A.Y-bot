@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { crearPresupuestoGroq, duracionCabecera, estimarTokensPeticion } from '../../src/core/groqBudget.js';
 import { chatCompletion, reiniciarCircuitoModelos } from '../../src/core/llmService.js';
 import { buscarEsquemas, prepararHerramientasProgresivas, HERRAMIENTA_DESCUBRIR } from '../../src/core/toolDiscovery.js';
-import { herramientasJarvis } from '../../src/core/tools.js';
+import { herramientasFerralith } from '../../src/core/tools.js';
 import { instruccionesParaHerramientas, NUCLEO_PERSONALIDAD } from '../../src/core/selectiveContext.js';
-import { consultarJarvisAislado } from '../helpers/jarvisAislado.js';
+import { consultarFerralithAislado } from '../helpers/ferralithAislado.js';
 
 function relojPresupuesto(extra = {}) {
   let t = 0;
@@ -49,18 +49,18 @@ test('SDK withResponse: cabeceras y uso real pasan por presupuesto tambien en au
   assert.equal(n, 2); assert.equal(respuesta.usage.prompt_tokens, 20); assert.deepEqual(r.esperas, [1000]);
 });
 test('seleccion progresiva mantiene acceso al catalogo sin mandar todos los esquemas', () => {
-  const inicial = prepararHerramientasProgresivas(herramientasJarvis, 'anota un gasto de 20 euros');
+  const inicial = prepararHerramientasProgresivas(herramientasFerralith, 'anota un gasto de 20 euros');
   assert.equal(inicial.length, 12);
-  assert.ok(buscarEsquemas(herramientasJarvis, { consulta: '', nombres: ['registrar_gasto'] }).some(h => h.function.name === 'registrar_gasto'));
-  assert.deepEqual(buscarEsquemas(herramientasJarvis, { nombres: ['inexistente'] }), []);
-  const clima = instruccionesParaHerramientas(herramientasJarvis.filter(h => h.function.name === 'consultar_clima'));
+  assert.ok(buscarEsquemas(herramientasFerralith, { consulta: '', nombres: ['registrar_gasto'] }).some(h => h.function.name === 'registrar_gasto'));
+  assert.deepEqual(buscarEsquemas(herramientasFerralith, { nombres: ['inexistente'] }), []);
+  const clima = instruccionesParaHerramientas(herramientasFerralith.filter(h => h.function.name === 'consultar_clima'));
   assert.match(clima, /CLIMA/); assert.doesNotMatch(clima, /FINANZAS|COPIAS DE SEGURIDAD/);
   assert.match(NUCLEO_PERSONALIDAD, /OTP/); assert.match(NUCLEO_PERSONALIDAD, /destinatario verificado/);
 });
 test('ReAct carga esquema faltante y conserva historia, resultado y personalidad antes del contexto variable', async () => {
   const capturas = []; let ejecutadas = 0;
   const historial = [{ role: 'user', content: 'No actives avisos; solo consulta.' }, { role: 'assistant', content: 'Entendido.' }];
-  const respuesta = await consultarJarvisAislado('que tiempo hace en Madrid', historial, {
+  const respuesta = await consultarFerralithAislado('que tiempo hace en Madrid', historial, {
     obtenerMemorias: () => [{ sujeto: 'Madrid', dato: 'prefiero respuestas cortas' }],
     ejecutores: { listar_habitos: async () => { ejecutadas++; return 'Habito sintetico: leer'; } },
     chatCompletion: async p => {
@@ -86,7 +86,7 @@ test('fallo de clasificador no vuelca catalogo ni elimina regla de requisitos ve
   await // Mensaje generico sin dominio: «mandale...» dejo de servir para este
   // proposito el 14 nov 2026 (2a), cuando el enrutado reconocio verbo+le/se
   // como envio a terceros; «hazme...» sigue sin casar con ningun dominio.
-  await consultarJarvisAislado('hazme una cosa de esas cuando puedas', [], {
+  await consultarFerralithAislado('hazme una cosa de esas cuando puedas', [], {
     chatCompletion: async p => {
       if (p.messages[0].content.includes('Clasifica la intencion')) return { message: { content: 'respuesta invalida' } };
       principal.push(structuredClone(p)); return { message: { content: 'Aclara que necesitas.' } };
@@ -100,8 +100,8 @@ test('fallo de clasificador no vuelca catalogo ni elimina regla de requisitos ve
 
 test('especialista no amplia clima a todo su catalogo y el nucleo persiste sin tools', async () => {
   let clima, charla;
-  await consultarJarvisAislado('que tiempo hace en Madrid', [], { especialistaForzado: 'ops', chatCompletion: async p => { clima = structuredClone(p); return { message: { content: 'Datos sinteticos.' } }; } });
-  await consultarJarvisAislado('hola, que tal', [], { chatCompletion: async p => { charla = structuredClone(p); return { message: { content: 'Hola David.' } }; } });
+  await consultarFerralithAislado('que tiempo hace en Madrid', [], { especialistaForzado: 'ops', chatCompletion: async p => { clima = structuredClone(p); return { message: { content: 'Datos sinteticos.' } }; } });
+  await consultarFerralithAislado('hola, que tal', [], { chatCompletion: async p => { charla = structuredClone(p); return { message: { content: 'Hola David.' } }; } });
   assert.ok(clima.tools.some(h => h.function.name === 'consultar_clima'));
   assert.ok(!clima.tools.some(h => h.function.name === 'execute_bash_command'));
   assert.equal(charla.tools, undefined);
@@ -114,7 +114,7 @@ test('especialista no amplia clima a todo su catalogo y el nucleo persiste sin t
 
 test('descubrir envio no verifica destinatario ni ejecuta acciones por si solo', async () => {
   let n = 0, envios = 0;
-  const r = await consultarJarvisAislado('que tiempo hace en Madrid', [], {
+  const r = await consultarFerralithAislado('que tiempo hace en Madrid', [], {
     retornarTraza: true,
     ejecutores: { programar_mensaje_whatsapp: async () => { envios++; return 'enviado'; } },
     chatCompletion: async () => {
@@ -130,7 +130,7 @@ test('descubrir envio no verifica destinatario ni ejecuta acciones por si solo',
 
 test('descubrimiento repetido queda acotado sin gastar rondas de accion originales', async () => {
   let n = 0;
-  const r = await consultarJarvisAislado('que tiempo hace en Madrid', [], {
+  const r = await consultarFerralithAislado('que tiempo hace en Madrid', [], {
     maxRondasHerramientas: 1, retornarTraza: true,
     chatCompletion: async p => {
       n++;
@@ -169,7 +169,7 @@ test('parafrasis de funciones/altas recibe contexto pertinente sin inventario pe
     ['que servicios siguen sin conectar', 'CONFIGURACION PENDIENTE', 'CAPACIDADES REALES']
   ]) {
     let visto = false;
-    const r = await consultarJarvisAislado(mensaje, [], { chatCompletion: async p => {
+    const r = await consultarFerralithAislado(mensaje, [], { chatCompletion: async p => {
       if (p.messages[0].content.includes('Clasifica la intencion')) return { message: { content: 'no se' } };
       const sistema = p.messages[0].content;
       assert.ok(sistema.includes(esperado)); assert.ok(!sistema.includes(ausente)); visto = true;
@@ -187,7 +187,7 @@ test('parafrasis fuera de heuristica recupera inventario mediante contexto nativ
     ['dime lo que no esta listo para arrancar', 'configuracion', 'CONFIGURACION PENDIENTE']
   ]) {
     let n = 0;
-    const r = await consultarJarvisAislado(mensaje, [], { chatCompletion: async p => {
+    const r = await consultarFerralithAislado(mensaje, [], { chatCompletion: async p => {
       if (p.messages[0].content.includes('Clasifica la intencion')) return { message: { content: 'no se' } };
       n++;
       if (n === 1) {
@@ -206,10 +206,10 @@ test('parafrasis fuera de heuristica recupera inventario mediante contexto nativ
 });
 
 test('preguntas de funciones/configuracion de tenant no reciben inventario owner ni acceso a recuperarlo', async () => {
-  const { consultarJarvisEnAmbito } = await import('../../src/core/jarvisAgent.js');
+  const { consultarFerralithEnAmbito } = await import('../../src/core/ferralithAgent.js');
   for (const mensaje of ['cuales son tus funciones', 'que servicios siguen sin conectar']) {
     let n = 0;
-    await consultarJarvisEnAmbito(mensaje, [], {
+    await consultarFerralithEnAmbito(mensaje, [], {
       tenantId: 'sint-contexto', controlUso: { autorizar: () => ({ permitido: true }) }, rolDeTenant: () => 'usuario',
       chatCompletion: async p => {
         n++;
@@ -225,7 +225,7 @@ test('preguntas de funciones/configuracion de tenant no reciben inventario owner
 test('regresion real: parafrasis sin discovery conserva evidencia minima y bloquea modulos inventados', async () => {
   const malo = 'Dentro llevo un conjunto modular de capacidades que se activan bajo demanda:\n- Modulo de busqueda web: permite consultar fuentes publicas.\n- Procesador de datos estructurados: interpreta JSON, CSV, XML.';
   let principal = false;
-  const r = await consultarJarvisAislado('hazme un recorrido por lo que llevas dentro', [], { retornarTraza: true, chatCompletion: async p => {
+  const r = await consultarFerralithAislado('hazme un recorrido por lo que llevas dentro', [], { retornarTraza: true, chatCompletion: async p => {
     if (p.messages[0].content.includes('Clasifica la intencion')) return { message: { content: '{"intencion":"conversacion","confianza":0.99}' } };
     principal = true;
     assert.match(p.messages[0].content, /CAPACIDADES VERIFICADAS/);
@@ -246,7 +246,7 @@ test('evidencia minima no reinyecta esquemas ni configuracion y no altera explic
   const texto = 'Puedes implementar un procesador de datos estructurados para tu aplicacion con JSON y CSV.';
   assert.equal(corregirInventarioInventado(texto), texto);
   let n = 0;
-  await consultarJarvisAislado('hola, que tal', [], { chatCompletion: async p => {
+  await consultarFerralithAislado('hola, que tal', [], { chatCompletion: async p => {
     n++; assert.match(p.messages[0].content, /CAPACIDADES VERIFICADAS/);
     assert.doesNotMatch(p.messages[0].content, /CONFIGURACION PENDIENTE|Home Assistant|MobilityLabs/);
     assert.equal(p.tools, undefined); return { message: { content: 'Hola David.' } };
@@ -269,7 +269,7 @@ test('guardia inventario no borra negaciones ni explicaciones ajenas o referenci
 
 
 test('autodescripcion pura no entrega elaboraciones del modelo sobre acceso ni proactividad', async () => {
-  const r = await consultarJarvisAislado('hazme un recorrido por lo que llevas dentro', [], {
+  const r = await consultarFerralithAislado('hazme un recorrido por lo que llevas dentro', [], {
     retornarTraza: true, chatCompletion: async p => ({ message: { content: p.messages[0].content.includes('Clasifica la intencion') ? '{"intencion":"conversacion","confianza":0.99}' : 'Accedo a datos abiertos de EMT. No hay servicios externos con credenciales. Cada modulo solo actua bajo peticion explicita.' } })
   });
   assert.match(r.respuesta, /EMT requiere acceso de MobilityLabs/);

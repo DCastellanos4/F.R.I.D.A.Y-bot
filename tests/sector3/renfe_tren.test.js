@@ -130,7 +130,7 @@ console.log('renfe_tren.test.js OK');
 
 // 6) intencion de transporte con lenguaje natural plural ("proximos trenes
 // de Aranjuez" no activaba la herramienta: regresion del 7 nov 2026)
-const { analizarIntencion } = await import('../../src/core/jarvisAgent.js');
+const { analizarIntencion } = await import('../../src/core/ferralithAgent.js');
 for (const frase of ['proximos trenes de aranjuez', 'cuando sale el proximo tren de atocha', 'trenes a sevilla', 'proximo cercanias']) {
   const r = analizarIntencion(frase);
   assert.ok(r.intenciones.includes('transporte'), `intencion transporte detectada en "${frase}"`);
@@ -431,7 +431,7 @@ console.log('OK 15/16 grounding de argumentos (servicio)');
 // 16) Frase 2 EXACTA del smoke: camino determinista OBLIGATORIO (la tool no
 // depende de que el modelo decida; el modelo ni se consulta). Un cliente
 // guionizado que devolveria argumentos inventados NO se llega a llamar.
-const { consultarJarvis: consultarJarvisRenfe } = await import('../../src/core/jarvisAgent.js');
+const { consultarFerralith: consultarFerralithRenfe } = await import('../../src/core/ferralithAgent.js');
 const depsRecH = depsRec('h', feedVacio);
 try { fs.unlinkSync(depsRecH.rutaCache); } catch { /* nada */ }
 try { fs.unlinkSync(depsRecH.rutaArchivo); } catch { /* nada */ }
@@ -443,7 +443,7 @@ const clienteRenfe = {
     return { choices: [{ message: { role: 'assistant', content: '', tool_calls: [{ id: 't1', type: 'function', function: { name: 'proximas_llegadas_transporte', arguments: { codigo: 'R1', tipo: 'r1', destino: 'Madrid' } } }] }, finish_reason: 'tool_calls' }] };
   } } }
 };
-const rFrase2 = await consultarJarvisRenfe('que trenes hay ahora mismo hacia madrid desde aranjuez', [], {
+const rFrase2 = await consultarFerralithRenfe('que trenes hay ahora mismo hacia madrid desde aranjuez', [], {
   chatCompletion: (peticion) => clienteRenfe.chat.completions.create(peticion),
   rutaArchivoTransporte: depsRecH.rutaArchivo,
   fetchFnTransporte: depsRecH.fetchFn,
@@ -464,7 +464,7 @@ console.log('OK 16/16 frase 2 exacta: camino determinista sin LLM');
 // no aplica aqui; el modelo ni se invoca). La defensa de sintesis vacia sigue
 // activa para el resto de herramientas (cubierta en llm_failover).
 let llamadasRenfeVacia = 0;
-const rFrase3 = await consultarJarvisRenfe('dime los trenes que salen de aranjuez ahora', [], {
+const rFrase3 = await consultarFerralithRenfe('dime los trenes que salen de aranjuez ahora', [], {
   chatCompletion: async () => {
     llamadasRenfeVacia++;
     return { choices: [{ message: { role: 'assistant', content: ' ' }, finish_reason: 'stop' }] };
@@ -522,7 +522,7 @@ function opcionesGuardia(cliente, deps) {
 // falsedad verbatim de la incidencia real, fabricado aqui: no es historial
 // privado real).
 const cA = clienteFalsedad(FALSO_RENFE);
-const rA = await consultarJarvisRenfe('que trenes salen ahora de aranjuez', [], opcionesGuardia(cA, depsRecJ));
+const rA = await consultarFerralithRenfe('que trenes salen ahora de aranjuez', [], opcionesGuardia(cA, depsRecJ));
 assert.strictEqual(cA.llamadas(), 0, 'cero llamadas LLM: la tool es obligatoria, no la decide el modelo');
 assert.doesNotMatch(rA, /no dispongo|sin la clave|no puedo obtener/i, 'la falsedad no se entrega');
 assert.match(rA, /salidas programadas/i, 'datos GTFS entregados');
@@ -532,21 +532,21 @@ console.log('OK 18a modelo insiste sin tool -> camino determinista, fuente GTFS'
 // consulta; la salida es la fuente, una sola consulta.
 let nB = 0;
 const cB = { chat: { completions: { create: async () => { nB += 1; return { choices: [{ message: { role: 'assistant', content: FALSO_RENFE }, finish_reason: 'stop' }] }; } } }, llamadas: () => nB };
-const rB = await consultarJarvisRenfe('que trenes salen ahora de aranjuez', [], opcionesGuardia(cB, depsRecJ));
+const rB = await consultarFerralithRenfe('que trenes salen ahora de aranjuez', [], opcionesGuardia(cB, depsRecJ));
 assert.strictEqual(cB.llamadas(), 0, 'cero llamadas LLM');
 assert.doesNotMatch(rB, /no dispongo|sin la clave/i, 'la falsedad no contradice los datos');
 assert.match(rB, /salidas programadas/i, 'datos de la fuente');
 console.log('OK 18b falsedad tras tool -> fuente impuesta sin LLM');
 // 18c: EMT config-required legitimo NO se toca
 const cC = clienteFalsedad('Para la EMT hace falta configurar el acceso gratuito de MobilityLabs; en cuanto lo actives te doy las llegadas.');
-const rC = await consultarJarvisRenfe('cuando llega el bus 132 a la parada 1234', [], opcionesGuardia(cC, depsRecJ));
+const rC = await consultarFerralithRenfe('cuando llega el bus 132 a la parada 1234', [], opcionesGuardia(cC, depsRecJ));
 // Desde 13 nov 2026 las consultas de bus van por camino determinista: sin credenciales
 // la fuente declara config-required (MobilityLabs) y nunca inventa llegadas.
 assert.match(rC, /MobilityLabs/, 'el config-required legitimo de EMT se conserva');
 console.log('OK 18c EMT config-required legitimo intacto');
 // 18d: consulta NO de trenes con incapacidad generica NO se toca
 const cD = clienteFalsedad('No puedo acceder a ese dispositivo sin la configuracion previa.');
-const rD = await consultarJarvisRenfe('enciende mi pc', [], opcionesGuardia(cD, depsRecJ));
+const rD = await consultarFerralithRenfe('enciende mi pc', [], opcionesGuardia(cD, depsRecJ));
 assert.match(rD, /No puedo acceder a ese dispositivo/, 'otras respuestas no se tocan');
 console.log('OK 18d consulta no-tren intacta');
 console.log('renfe_tren.test.js OK (guardia de capacidad)');
@@ -554,7 +554,7 @@ console.log('renfe_tren.test.js OK (guardia de capacidad)');
 // 18e: stub que INVENTA horarios -> el camino determinista lo ignora; la
 // respuesta ES la salida de la fuente.
 const cE = clienteFalsedad('Si senor, ahora mismo salen de Aranjuez el C3 a las 14:05 y el C3A a las 14:35, ambos hacia Atocha. Buen viaje.');
-const rE = await consultarJarvisRenfe('que trenes salen ahora de aranjuez', [], opcionesGuardia(cE, depsRecJ));
+const rE = await consultarFerralithRenfe('que trenes salen ahora de aranjuez', [], opcionesGuardia(cE, depsRecJ));
 assert.strictEqual(cE.llamadas(), 0, 'cero llamadas LLM');
 assert.match(rE, /^No hay trenes con informacion en vivo para Aranjuez/, 'la respuesta final es la salida determinista de la tool');
 assert.doesNotMatch(rE, /14:05|14:35|C3A/, 'los horarios inventados NO se entregan');
@@ -563,14 +563,14 @@ console.log('OK 18e horarios inventados -> fuente impuesta');
 // 18f: sin origen extraible -> aclaracion honesta determinista (sin consulta
 // inventada ni codigo placeholder como entidad), cero LLM.
 const cF = clienteFalsedad('Salen a las 14:05 y 14:35, senor.');
-const rF = await consultarJarvisRenfe('que trenes hay ahora', [], opcionesGuardia(cF, depsRecJ));
+const rF = await consultarFerralithRenfe('que trenes hay ahora', [], opcionesGuardia(cF, depsRecJ));
 assert.strictEqual(cF.llamadas(), 0, 'cero llamadas LLM');
 assert.match(rF, /de que estacion/i, 'aclaracion honesta sin consulta inventada');
 assert.doesNotMatch(rF, /14:05|14:35/, 'horarios sin fuente no se entregan');
 console.log('OK 18f sin origen -> aclaracion honesta');
 // 18g: vigilancia/precios con palabra tren NO se toca
 const cG = clienteFalsedad('Vigilo la ruta del tren a Madrid y te aviso si baja el precio, senor.');
-const rG = await consultarJarvisRenfe('vigila el tren a madrid y avisame si baja el precio', [], opcionesGuardia(cG, depsRecJ));
+const rG = await consultarFerralithRenfe('vigila el tren a madrid y avisame si baja el precio', [], opcionesGuardia(cG, depsRecJ));
 assert.match(rG, /Vigilo la ruta/, 'vigilancia de precios intacta');
 console.log('OK 18g vigilancia intacta');
 // 18h: HISTORIAL con falsedades (texto fabricado para la prueba, NO historial
@@ -583,7 +583,7 @@ const historialFalso = [
   { rol: 'asistente', contenido: 'Salen el C3 a las 14:05 y el C3A a las 14:35.' }
 ];
 const cH = clienteFalsedad(FALSO_RENFE);
-const rH = await consultarJarvisRenfe('dime que trenes salen ahora mismo de aranjuez', historialFalso, opcionesGuardia(cH, depsRecJ));
+const rH = await consultarFerralithRenfe('dime que trenes salen ahora mismo de aranjuez', historialFalso, opcionesGuardia(cH, depsRecJ));
 assert.strictEqual(cH.llamadas(), 0, 'cero llamadas LLM pese al historial envenenado');
 assert.doesNotMatch(rH, /no dispongo|sin la clave|14:05|14:35/, 'nada del historial falso se reproduce');
 assert.match(rH, /salidas programadas/i, 'fuente GTFS entregada');

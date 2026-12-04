@@ -1061,7 +1061,7 @@ export function obtenerContactosConocidosParaGuardrail(opciones = {}, listarCont
 }
 
 /**
- * Centraliza los guardarrailes finales de salida de jarvisAgent:
+ * Centraliza los guardarrailes finales de salida de ferralithAgent:
  * 1) Guardia de capacidad y fuente en trenes
  * 2) Adjunto de enlaces de noticias
  * 3) Guardias de inventario de capacidades

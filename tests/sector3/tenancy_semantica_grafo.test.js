@@ -15,7 +15,7 @@ import path from 'node:path';
 import { rutaDatosTenant } from '../../src/core/tenancy.js';
 import { buscarMemoriaSemantica } from '../../src/services/semanticMemoryService.js';
 import { cargarGrafo, guardarGrafo, agregarNodo, obtenerContextoGrafo } from '../../src/services/graphMemoryService.js';
-import { NOMBRES_HERRAMIENTAS_JARVIS } from '../../src/core/tools.js';
+import { NOMBRES_HERRAMIENTAS_FERRALITH } from '../../src/core/tools.js';
 import { puedeEjecutarHerramienta } from '../../src/services/rbacService.js';
 
 const BASE = fs.mkdtempSync(path.join(os.tmpdir(), 'davis-sem-'));
@@ -62,11 +62,11 @@ test('grafo por tenant: contexto de un tenant no incluye nodos de otro', () => {
 });
 
 test('catalogo real completo: NINGUNA herramienta ejecutable por usuario/tenant desconocido; propietario todas', () => {
-  assert.ok(NOMBRES_HERRAMIENTAS_JARVIS.size > 50, 'catalogo real cargado');
-  for (const h of NOMBRES_HERRAMIENTAS_JARVIS) {
-    assert.equal(puedeEjecutarHerramienta({ tenantId: 'sint-a', herramienta: h, catalogo: NOMBRES_HERRAMIENTAS_JARVIS, rolDe: () => 'usuario' }).permitido, false, `usuario denegado: ${h}`);
-    assert.equal(puedeEjecutarHerramienta({ tenantId: 'sint-zz', herramienta: h, catalogo: NOMBRES_HERRAMIENTAS_JARVIS }).permitido, false, `desconocido denegado: ${h}`);
-    assert.equal(puedeEjecutarHerramienta({ tenantId: undefined, herramienta: h, catalogo: NOMBRES_HERRAMIENTAS_JARVIS }).permitido, true, `propietario: ${h}`);
+  assert.ok(NOMBRES_HERRAMIENTAS_FERRALITH.size > 50, 'catalogo real cargado');
+  for (const h of NOMBRES_HERRAMIENTAS_FERRALITH) {
+    assert.equal(puedeEjecutarHerramienta({ tenantId: 'sint-a', herramienta: h, catalogo: NOMBRES_HERRAMIENTAS_FERRALITH, rolDe: () => 'usuario' }).permitido, false, `usuario denegado: ${h}`);
+    assert.equal(puedeEjecutarHerramienta({ tenantId: 'sint-zz', herramienta: h, catalogo: NOMBRES_HERRAMIENTAS_FERRALITH }).permitido, false, `desconocido denegado: ${h}`);
+    assert.equal(puedeEjecutarHerramienta({ tenantId: undefined, herramienta: h, catalogo: NOMBRES_HERRAMIENTAS_FERRALITH }).permitido, true, `propietario: ${h}`);
   }
 });
 
@@ -94,8 +94,8 @@ test('aislarOpcionesTenant: TODAS las rutas personales del agente quedan bajo te
     assert.equal(t[k], path.join(BASE, 'tenants', 'sint-a', nombre), k);
   }
   assert.ok(Object.keys(RUTAS_DATOS_TENANT).length >= 25);
-  // Todas las opciones ruta* que lee jarvisAgent estan cubiertas o excluidas a proposito
-  const src = fs.readFileSync(new URL('../../src/core/jarvisAgent.js', import.meta.url), 'utf-8');
+  // Todas las opciones ruta* que lee ferralithAgent estan cubiertas o excluidas a proposito
+  const src = fs.readFileSync(new URL('../../src/core/ferralithAgent.js', import.meta.url), 'utf-8');
   const usadas = [...new Set([...src.matchAll(/opciones\.(ruta[A-Za-z]+)/g)].map((m) => m[1]))];
   const excluidas = new Set(['rutaArchivoMemorias', 'rutaVectores', 'rutaArchivoGrafo', 'rutaArchivoProgramados', 'rutaArchivoIdempotencia', 'rutaArchivoMetricas', 'rutaCacheHorariosRenfe', 'rutaCacheEstacionesRenfe']);
   const sinCubrir = usadas.filter((k) => !(k in RUTAS_DATOS_TENANT) && !excluidas.has(k));
@@ -106,16 +106,16 @@ test('clasificacion por impacto: TODO el catalogo real clasificado, sin duplicad
   const R = await import('../../src/services/rbacService.js');
   const todos = Object.values(R.CLASIFICACION_HERRAMIENTAS).flat();
   assert.equal(new Set(todos).size, todos.length, 'una herramienta, una clase');
-  const sinClase = [...NOMBRES_HERRAMIENTAS_JARVIS].filter((h) => !R.claseDeHerramienta(h));
+  const sinClase = [...NOMBRES_HERRAMIENTAS_FERRALITH].filter((h) => !R.claseDeHerramienta(h));
   assert.deepEqual(sinClase, [], 'toda herramienta del catalogo debe clasificarse (una nueva sin clase falla aqui y se deniega en runtime)');
-  const obsoletas = todos.filter((h) => !NOMBRES_HERRAMIENTAS_JARVIS.has(h) && h !== 'confirm_bash_otp');
+  const obsoletas = todos.filter((h) => !NOMBRES_HERRAMIENTAS_FERRALITH.has(h) && h !== 'confirm_bash_otp');
   assert.deepEqual(obsoletas, []);
   assert.deepEqual([...R.CLASES_APTAS_TENANT].sort(), ['datos_tenant', 'sin_estado']);
 });
 
 test('lista blanca con TODO el catalogo: un tenant solo ejecuta clases aptas; host/credenciales/identidad/terceros/sistema/datos sin aislar, NUNCA', async () => {
   const R = await import('../../src/services/rbacService.js');
-  const todos = [...NOMBRES_HERRAMIENTAS_JARVIS];
+  const todos = [...NOMBRES_HERRAMIENTAS_FERRALITH];
   const nunca = {
     host: ['generar_changelog', 'verificar_oferta', 'execute_bash_command', 'manage_tunnel', 'trigger_encrypted_backup', 'get_infrastructure_status', 'crear_backup_sesion', 'capturar_pagina', 'descargar_multimedia', 'resumir_enlace'],
     credenciales: ['generate_crypto_credential', 'revisar_pr', 'actividad_repos', 'configurar_alertas_repos'],
@@ -127,18 +127,18 @@ test('lista blanca con TODO el catalogo: un tenant solo ejecuta clases aptas; ho
   for (const [clase, lista] of Object.entries(nunca)) {
     for (const h of lista) {
       assert.equal(R.claseDeHerramienta(h), clase, `${h} es ${clase}`);
-      const r = R.puedeEjecutarHerramienta({ tenantId: 'sint-a', herramienta: h, catalogo: NOMBRES_HERRAMIENTAS_JARVIS, permitidasUsuario: todos, rolDe: () => 'usuario' });
+      const r = R.puedeEjecutarHerramienta({ tenantId: 'sint-a', herramienta: h, catalogo: NOMBRES_HERRAMIENTAS_FERRALITH, permitidasUsuario: todos, rolDe: () => 'usuario' });
       assert.equal(r.permitido, false, `${h} denegada aunque este en la lista blanca`);
     }
   }
-  const permitidas = todos.filter((h) => R.puedeEjecutarHerramienta({ tenantId: 'sint-a', herramienta: h, catalogo: NOMBRES_HERRAMIENTAS_JARVIS, permitidasUsuario: todos, rolDe: () => 'usuario' }).permitido);
+  const permitidas = todos.filter((h) => R.puedeEjecutarHerramienta({ tenantId: 'sint-a', herramienta: h, catalogo: NOMBRES_HERRAMIENTAS_FERRALITH, permitidasUsuario: todos, rolDe: () => 'usuario' }).permitido);
   assert.deepEqual(permitidas.sort(), todos.filter((h) => R.CLASES_APTAS_TENANT.includes(R.claseDeHerramienta(h))).sort());
   assert.ok(permitidas.length > 0 && permitidas.length < todos.length / 2);
   // desconocida/nueva sin clasificar: denegada incluso si el catalogo la contuviera
-  const nueva = new Set([...NOMBRES_HERRAMIENTAS_JARVIS, 'herramienta_nueva_x']);
+  const nueva = new Set([...NOMBRES_HERRAMIENTAS_FERRALITH, 'herramienta_nueva_x']);
   assert.equal(R.puedeEjecutarHerramienta({ tenantId: 'sint-a', herramienta: 'herramienta_nueva_x', catalogo: nueva, permitidasUsuario: ['herramienta_nueva_x'], rolDe: () => 'usuario' }).motivo, 'sin_clasificar');
   // propietario intacto: todas
-  for (const h of todos) assert.equal(R.puedeEjecutarHerramienta({ tenantId: undefined, herramienta: h, catalogo: NOMBRES_HERRAMIENTAS_JARVIS }).permitido, true);
+  for (const h of todos) assert.equal(R.puedeEjecutarHerramienta({ tenantId: undefined, herramienta: h, catalogo: NOMBRES_HERRAMIENTAS_FERRALITH }).permitido, true);
   // sin lista blanca (defecto vacio): nada
-  assert.equal(todos.filter((h) => R.puedeEjecutarHerramienta({ tenantId: 'sint-a', herramienta: h, catalogo: NOMBRES_HERRAMIENTAS_JARVIS, rolDe: () => 'usuario' }).permitido).length, 0);
+  assert.equal(todos.filter((h) => R.puedeEjecutarHerramienta({ tenantId: 'sint-a', herramienta: h, catalogo: NOMBRES_HERRAMIENTAS_FERRALITH, rolDe: () => 'usuario' }).permitido).length, 0);
 });

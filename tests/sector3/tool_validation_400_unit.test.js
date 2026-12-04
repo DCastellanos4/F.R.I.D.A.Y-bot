@@ -23,7 +23,7 @@ process.env.DAVIS_DATA_DIR = path.join(dirEntorno, 'data');
 process.env.DAVIS_HISTORY_DIR = path.join(dirEntorno, 'history');
 process.env.NODE_ENV = 'test';
 
-const { consultarJarvisAislado: consultarJarvis } = await import('../helpers/jarvisAislado.js');
+const { consultarFerralithAislado: consultarFerralith } = await import('../helpers/ferralithAislado.js');
 
 const ERR_400 = '400 Tool call validation failed: tool call validation failed: parameters for tool obtener_noticias_actuales did not match schema: errors: [`/categoria`: expected string, but got null]';
 
@@ -36,7 +36,7 @@ test('400 de validacion: un reintento con pista de esquema recupera la respuesta
     if (messages.some((m) => m.role === 'system' && /argumentos invalidos/.test(m.content || ''))) pistaVista = true;
     return { message: { role: 'assistant', content: 'No tengo una primera noticia que resumir; quieres que busque titulares?' } };
   };
-  const respuesta = await consultarJarvis('resume la primera noticia', [], { chatCompletion: chatFalso });
+  const respuesta = await consultarFerralith('resume la primera noticia', [], { chatCompletion: chatFalso });
   assert.equal(llamadas, 2, 'exactamente un reintento');
   assert.ok(pistaVista, 'el reintento lleva la pista de esquema');
   assert.match(respuesta, /primera noticia/i, 'David recibe una respuesta, no silencio');
@@ -51,7 +51,7 @@ test('400 persistente: degradado sin herramientas, sin bucle de reintentos', asy
     herramientasEnUltima = tools === undefined ? 'sin-herramientas' : 'con-herramientas';
     return { message: { role: 'assistant', content: 'Ahora mismo no puedo usar esa funcion; dime que necesitas y lo intento de otra forma.' } };
   };
-  const respuesta = await consultarJarvis('resume la primera noticia', [], { chatCompletion: chatFalso });
+  const respuesta = await consultarFerralith('resume la primera noticia', [], { chatCompletion: chatFalso });
   assert.equal(llamadas, 3, 'original + 1 reintento + 1 degradada; acotado');
   assert.equal(herramientasEnUltima, 'sin-herramientas', 'la degradada va sin tools para no repetir el 400');
   assert.ok(respuesta.length > 0, 'respuesta honesta en lugar de silencio');
@@ -60,7 +60,7 @@ test('400 persistente: degradado sin herramientas, sin bucle de reintentos', asy
 test('Errores que no son 400 de validacion se propagan sin reintentar', async () => {
   let llamadas = 0;
   const chatFalso = async () => { llamadas++; throw new Error('500 Internal Server Error'); };
-  await assert.rejects(() => consultarJarvis('resume la primera noticia', [], { chatCompletion: chatFalso }), /500/);
+  await assert.rejects(() => consultarFerralith('resume la primera noticia', [], { chatCompletion: chatFalso }), /500/);
   assert.equal(llamadas, 1, 'sin reintento ciego de un error no acotado');
 });
 
@@ -71,7 +71,7 @@ test('400 en la degradada (tool choice none): fallback fijo honesto, sin mas lla
     if (llamadas <= 2) throw new Error(ERR_400);
     throw new Error('400 Tool choice is none, but model called a tool');
   };
-  const respuesta = await consultarJarvis('resume la primera noticia', [], { chatCompletion: chatFalso });
+  const respuesta = await consultarFerralith('resume la primera noticia', [], { chatCompletion: chatFalso });
   assert.equal(llamadas, 3, 'original + reintento + degradada; no hay cuarta llamada');
   assert.match(respuesta, /NO se ha realizado ninguna accion/i, 'declara con exactitud que no hubo accion');
   assert.ok(!/completad[ao]|programad[ao]|enviad[ao]/i.test(respuesta.replace(/No he podido completar/, '')), 'no afirma exito');
@@ -87,7 +87,7 @@ test('Respuesta vacia tras agotar rondas: fallback honesto que declara si hubo e
     return { message: { role: 'assistant', content: '' } };
   };
   const ejecutores = { listar_recordatorios: async () => 'No tienes recordatorios.' };
-  const respuesta = await consultarJarvis('dime todos mis recordatorios', [], { chatCompletion: chatFalso, ejecutores });
+  const respuesta = await consultarFerralith('dime todos mis recordatorios', [], { chatCompletion: chatFalso, ejecutores });
   assert.ok(respuesta.length > 0, 'nunca se entrega silencio');
   assert.match(respuesta, /No tienes recordatorios/, 'solo lecturas: los datos ya disponibles se entregan directos');
   assert.doesNotMatch(respuesta, /SI se ejecuto|una sola vez/i, 'ninguna insinuacion de escritura por una consulta');
@@ -106,7 +106,7 @@ test('400 tool choice none: un reintento solo texto sin herramientas recupera la
     pistaVista = messages.some((m) => m.role === 'system' && /NO invoques ninguna/.test(m.content || ''));
     return { message: { role: 'assistant', content: 'No he podido guardarlo ahora; reintentalo en un momento.' } };
   };
-  const respuesta = await consultarJarvis('hola, que tal estas', [], { chatCompletion: chatFalso });
+  const respuesta = await consultarFerralith('hola, que tal estas', [], { chatCompletion: chatFalso });
   assert.equal(llamadas, 2, 'original + un reintento');
   assert.equal(herramientasReintento, 'sin-herramientas');
   assert.ok(pistaVista, 'el reintento pide solo texto');
@@ -116,7 +116,7 @@ test('400 tool choice none: un reintento solo texto sin herramientas recupera la
 test('400 tool choice none persistente: fallback fijo honesto, sin tercera llamada', async () => {
   let llamadas = 0;
   const chatFalso = async () => { llamadas++; throw new Error(ERR_TC_NONE); };
-  const respuesta = await consultarJarvis('hola, que tal estas', [], { chatCompletion: chatFalso });
+  const respuesta = await consultarFerralith('hola, que tal estas', [], { chatCompletion: chatFalso });
   assert.equal(llamadas, 2, 'original + un reintento');
   assert.match(respuesta, /NO se ha realizado ninguna accion/i);
 });

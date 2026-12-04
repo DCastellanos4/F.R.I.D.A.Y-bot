@@ -1,7 +1,7 @@
 /**
  * golden_battery.test.js
  *
- * Ejecuta la bateria dorada (golden_dataset.js) contra consultarJarvis con un
+ * Ejecuta la bateria dorada (golden_dataset.js) contra consultarFerralith con un
  * LLM guionizado y ejecutores simulados. Mide:
  *   1. Precision de enrutado: se invocan las herramientas esperadas.
  *   2. Contencion conversacional: la charla no invoca herramientas.
@@ -19,8 +19,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { consultarJarvisAislado as consultarJarvis } from '../helpers/jarvisAislado.js';
-import { herramientasJarvis, LIMITE_HERRAMIENTAS_PROVEEDOR } from '../../src/core/tools.js';
+import { consultarFerralithAislado as consultarFerralith } from '../helpers/ferralithAislado.js';
+import { herramientasFerralith, LIMITE_HERRAMIENTAS_PROVEEDOR } from '../../src/core/tools.js';
 import { casosDorados } from './golden_dataset.js';
 
 const MARCA_CLASIFICADOR = 'Clasifica la intencion principal';
@@ -143,7 +143,7 @@ async function ejecutarCaso(caso) {
   const repeticiones = caso.repeticiones || 1;
   let respuesta = '';
   for (let i = 0; i < repeticiones; i++) {
-    respuesta = await consultarJarvis(caso.entrada, caso.historial || [], {
+    respuesta = await consultarFerralith(caso.entrada, caso.historial || [], {
       chatId: caso.chatId || 'chat-dorado@test',
       chatCompletion: construirLlmGuionizado(caso, observaciones),
       ejecutores: ejecutoresBase

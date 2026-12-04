@@ -17,7 +17,7 @@ import {
   crearEjecutoresMock
 } from './helpers/testFixtures.js';
 
-import { consultarJarvisAislado as consultarJarvis } from '../helpers/jarvisAislado.js';
+import { consultarFerralithAislado as consultarFerralith } from '../helpers/ferralithAislado.js';
 import {
   computeCosineSimilarity,
   tokenizarTexto,
@@ -70,7 +70,7 @@ describe('Tier 2: Boundary & Corner Cases', () => {
         consultar_clima: async () => ({ texto: 'Valencia: 22C' })
       });
 
-      const respuesta = await consultarJarvis('Que tiempo hace en Valencia?', [], {
+      const respuesta = await consultarFerralith('Que tiempo hace en Valencia?', [], {
         chatCompletion: infiniteToolMock,
         ejecutores,
         maxRondasHerramientas: 5
@@ -110,7 +110,7 @@ describe('Tier 2: Boundary & Corner Cases', () => {
         consultar_clima: async () => ({ texto: 'Sevilla: 30C' })
       });
 
-      const respuesta = await consultarJarvis('Que tiempo hace en Sevilla?', [], {
+      const respuesta = await consultarFerralith('Que tiempo hace en Sevilla?', [], {
         chatCompletion: mockChat,
         ejecutores,
         maxRondasHerramientas: 0
@@ -134,7 +134,7 @@ describe('Tier 2: Boundary & Corner Cases', () => {
 
       const { ejecutores, llamadas } = crearEjecutoresMock();
 
-      const respuesta = await consultarJarvis('   ', [], {
+      const respuesta = await consultarFerralith('   ', [], {
         chatCompletion: mockChat,
         ejecutores,
         maxRondasHerramientas: 5
@@ -176,7 +176,7 @@ describe('Tier 2: Boundary & Corner Cases', () => {
         }
       });
 
-      const respuesta = await consultarJarvis('Que tiempo hace hoy?', [], {
+      const respuesta = await consultarFerralith('Que tiempo hace hoy?', [], {
         chatCompletion: mockChat,
         ejecutores,
         maxRondasHerramientas: 5
@@ -234,7 +234,7 @@ describe('Tier 2: Boundary & Corner Cases', () => {
         }
       });
 
-      const respuesta = await consultarJarvis('Recuerdame comprar pan manana', [], {
+      const respuesta = await consultarFerralith('Recuerdame comprar pan manana', [], {
         chatCompletion: mockChat,
         ejecutores,
         maxRondasHerramientas: 5
@@ -275,7 +275,7 @@ describe('Tier 2: Boundary & Corner Cases', () => {
         }
       });
 
-      const respuesta = await consultarJarvis('Que tiempo hace en Bilbao?', [], {
+      const respuesta = await consultarFerralith('Que tiempo hace en Bilbao?', [], {
         chatCompletion: mockChat,
         ejecutores,
         maxRondasHerramientas: 5

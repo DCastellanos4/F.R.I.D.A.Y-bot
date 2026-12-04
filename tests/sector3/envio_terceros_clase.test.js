@@ -5,9 +5,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { buscarEsquemasRelevantes } from '../../src/core/toolDiscovery.js';
-import { herramientasJarvis } from '../../src/core/tools.js';
+import { herramientasFerralith } from '../../src/core/tools.js';
 import { normalizarNumeroTelefono } from '../../src/services/scheduledMessageService.js';
-import { consultarJarvisAislado } from '../helpers/jarvisAislado.js';
+import { consultarFerralithAislado } from '../helpers/ferralithAislado.js';
 
 // Regresion de la falla del 14 nov 2026 (2a parte). Tras PR27, la frase
 // «enviale la probabilidad de lluvia a paula» volvio a negar la capacidad
@@ -20,7 +20,7 @@ import { consultarJarvisAislado } from '../helpers/jarvisAislado.js';
 // bloqueado; y la llamada bloqueada se reintentaba 4 veces identicas.
 
 test('enrutado: envio a terceros por verbo + pronombre, sin la palabra mensaje', async () => {
-  const { analizarIntencion } = await import('../../src/core/jarvisAgent.js');
+  const { analizarIntencion } = await import('../../src/core/ferralithAgent.js');
   const conEnvio = [
     'enviale la probabilidad de lluvia a paula',
     'revisa el clima y mandaselo a paula',
@@ -38,7 +38,7 @@ test('enrutado: envio a terceros por verbo + pronombre, sin la palabra mensaje',
 });
 
 test('enrutado: -me/-te/-nos y lecturas no son envios a terceros', async () => {
-  const { analizarIntencion } = await import('../../src/core/jarvisAgent.js');
+  const { analizarIntencion } = await import('../../src/core/ferralithAgent.js');
   const sinEnvio = [
     'avisame cuando llegue el tren',
     'dime el clima en aranjuez',
@@ -62,10 +62,10 @@ test('descubrir: consultas naturales de envio cargan la tool; la generica no', (
     'enviar un mensaje'
   ];
   for (const consulta of cargan) {
-    const r = buscarEsquemasRelevantes(herramientasJarvis, { consulta, contexto: 'capacidades' });
+    const r = buscarEsquemasRelevantes(herramientasFerralith, { consulta, contexto: 'capacidades' });
     assert.ok(r.some(h => h.function.name === 'programar_mensaje_whatsapp'), `no cargo la tool de envio: ${consulta}`);
   }
-  const generica = buscarEsquemasRelevantes(herramientasJarvis, { consulta: 'que sabes hacer', contexto: 'capacidades' });
+  const generica = buscarEsquemasRelevantes(herramientasFerralith, { consulta: 'que sabes hacer', contexto: 'capacidades' });
   assert.ok(!generica.some(h => h.function.name === 'programar_mensaje_whatsapp'), 'pregunta generica contamino con la tool de envio');
 });
 
@@ -90,7 +90,7 @@ test('envio por nombre de contacto: se resuelve contra la agenda y pasa la guard
   ]);
   let n = 0;
   let resultadoTool = '';
-  const { respuesta, traza } = await consultarJarvisAislado('enviale un resumen del clima a paula', [], {
+  const { respuesta, traza } = await consultarFerralithAislado('enviale un resumen del clima a paula', [], {
     retornarTraza: true,
     rutaArchivoContactos: contactos,
     rutaArchivoProgramados: programados,
@@ -115,7 +115,7 @@ test('envio por nombre con agenda vacia: numero aportado en el chat junto al nom
   const historial = [{ role: 'user', content: '+34 612 34 56 78 este es el numero de paula' }];
   let n = 0;
   let resultadoTool = '';
-  const { traza } = await consultarJarvisAislado('enviale la probabilidad de lluvia a paula', historial, {
+  const { traza } = await consultarFerralithAislado('enviale la probabilidad de lluvia a paula', historial, {
     retornarTraza: true,
     rutaArchivoContactos: contactos,
     rutaArchivoProgramados: programados,
@@ -140,7 +140,7 @@ test('envio por nombre con numeros distintos en el chat: no se adivina la asocia
     { role: 'user', content: 'apunta tambien el de paula por si acaso: 698765432' }
   ];
   let n = 0;
-  const { traza } = await consultarJarvisAislado('enviale un mensaje a paula en 5 minutos', historial, {
+  const { traza } = await consultarFerralithAislado('enviale un mensaje a paula en 5 minutos', historial, {
     retornarTraza: true,
     rutaArchivoContactos: contactos,
     rutaArchivoProgramados: programados,
@@ -164,7 +164,7 @@ async function intentoEnvioPorNombre(historial, numeroQuePasaElModelo = 'paula')
   const { contactos, programados } = tmpEstado([]);
   let n = 0;
   let resultadoTool = '';
-  const { traza } = await consultarJarvisAislado('enviale un mensaje a paula en 5 minutos', historial, {
+  const { traza } = await consultarFerralithAislado('enviale un mensaje a paula en 5 minutos', historial, {
     retornarTraza: true,
     rutaArchivoContactos: contactos,
     rutaArchivoProgramados: programados,
@@ -212,7 +212,7 @@ test('resolucion chat: la correccion reciente con nuevo numero gana', async () =
     { role: 'user', content: 'el numero de paula es 612345678' },
     { role: 'user', content: 'perdon, el numero de paula es 698765432' }
   ];
-  const { traza } = await consultarJarvisAislado('enviale un mensaje a paula en 5 minutos', historial, {
+  const { traza } = await consultarFerralithAislado('enviale un mensaje a paula en 5 minutos', historial, {
     retornarTraza: true,
     rutaArchivoContactos: contactos,
     rutaArchivoProgramados: programados,
@@ -249,7 +249,7 @@ test('guarda de envio: prefijo +34 duplicado en el argumento verifica contra el 
   let n = 0;
   let resultadoTool = '';
   const historial = [{ role: 'user', content: 'el numero de paula es 612345678' }];
-  const { traza } = await consultarJarvisAislado('enviale un mensaje a paula en 5 minutos', historial, {
+  const { traza } = await consultarFerralithAislado('enviale un mensaje a paula en 5 minutos', historial, {
     retornarTraza: true,
     rutaArchivoContactos: contactos,
     rutaArchivoProgramados: programados,
@@ -271,7 +271,7 @@ test('descubrir: el inventario de contexto no se repite entero en la misma consu
   const { contactos, programados } = tmpEstado([]);
   let n = 0;
   let todosLosToolMsgs = [];
-  await consultarJarvisAislado('si crealo', [], {
+  await consultarFerralithAislado('si crealo', [], {
     retornarTraza: true,
     rutaArchivoContactos: contactos,
     rutaArchivoProgramados: programados,
@@ -297,7 +297,7 @@ test('envio bloqueado: reintentos identicos se suprimen en la misma consulta', a
   const { contactos, programados } = tmpEstado([]);
   let n = 0;
   const capturas = [];
-  const { traza } = await consultarJarvisAislado('enviale un mensaje a paula en 5 minutos', [], {
+  const { traza } = await consultarFerralithAislado('enviale un mensaje a paula en 5 minutos', [], {
     retornarTraza: true,
     rutaArchivoContactos: contactos,
     rutaArchivoProgramados: programados,

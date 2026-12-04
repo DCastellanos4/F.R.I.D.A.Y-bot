@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { consultarJarvis } from '../../src/core/jarvisAgent.js';
+import { consultarFerralith } from '../../src/core/ferralithAgent.js';
 import {
   evaluarResultadoRonda,
   necesitaCriticaFinal,
@@ -305,14 +305,14 @@ test('politica estricta de cero emojis en servicio y archivo de pruebas', () => 
   }
 });
 
-test('integracion consultarJarvis replanifica post-ronda y ejecuta critica pre-guardrail guardando traza.reflexion', async () => {
+test('integracion consultarFerralith replanifica post-ronda y ejecuta critica pre-guardrail guardando traza.reflexion', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'davis-reflection-int-'));
   let turnoLlm = 0;
   let vioHintPostRonda = false;
 
   try {
     // 1) Replanificacion post-ronda cuando buscar_memoria (idempotente) falla
-    const resReplan = await consultarJarvis('busca en tu memoria lo de proyecto alfa', [], {
+    const resReplan = await consultarFerralith('busca en tu memoria lo de proyecto alfa', [], {
       chatId: 'reflection-replan-chat',
       carpetaTrazas: dir,
       rutaArchivoIdempotencia: path.join(dir, 'idemp.json'),
@@ -362,7 +362,7 @@ test('integracion consultarJarvis replanifica post-ronda y ejecuta critica pre-g
 
     // 2) Critica pre-guardrail cuando borrador omite error de herramienta
     let llamadasCritica = 0;
-    const resCritica = await consultarJarvis('dime el clima en Madrid y lista mis recordatorios', [], {
+    const resCritica = await consultarFerralith('dime el clima en Madrid y lista mis recordatorios', [], {
       chatId: 'reflection-critica-chat',
       carpetaTrazas: dir,
       rutaArchivoIdempotencia: path.join(dir, 'idemp.json'),

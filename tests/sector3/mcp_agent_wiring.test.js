@@ -17,7 +17,7 @@ import os from 'node:os';
 import { crearContenedor } from '../../src/composition/container.js';
 import { crearMcpClientAdapter } from '../../src/adapters/outbound/mcp/mcpClientAdapter.js';
 import { crearMcpRegistry } from '../../src/adapters/outbound/mcp/mcpRegistry.js';
-import { consultarJarvis } from '../../src/core/jarvisAgent.js';
+import { consultarFerralith } from '../../src/core/ferralithAgent.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -86,7 +86,7 @@ test('MCP Wiring 1: Turno completo de agente para telemetria delegando en mcp-se
   };
 
   try {
-    const respuesta = await consultarJarvis('consulta el estado del servidor', [], {
+    const respuesta = await consultarFerralith('consulta el estado del servidor', [], {
       mcpRegistry: registry,
       chatCompletion: mockChatCompletion,
       chatId: 'test-mcp-devops-' + Date.now()
@@ -175,7 +175,7 @@ test('MCP Wiring 2: Turno completo de reserva delegando en mcp-server-booking vi
   };
 
   try {
-    const respuesta = await consultarJarvis('reserva cita el 2026-12-10 a las 11:00 para David', [], {
+    const respuesta = await consultarFerralith('reserva cita el 2026-12-10 a las 11:00 para David', [], {
       mcpRegistry: registry,
       chatCompletion: mockChatCompletion,
       chatId: 'test-mcp-booking-' + Date.now()
@@ -360,7 +360,7 @@ test('MCP Wiring 5: Error en llamada MCP es capturado por el sanitizador sin abo
     return { message: { content: 'Finalizado' } };
   };
 
-  const respuesta = await consultarJarvis('consulta el estado del servidor', [], {
+  const respuesta = await consultarFerralith('consulta el estado del servidor', [], {
     mcpRegistry: mockRegistry,
     chatCompletion: mockChatCompletion,
     chatId: 'test-mcp-err-' + Date.now()
@@ -421,7 +421,7 @@ test('MCP Wiring 6: Deduplicacion en la misma peticion preservada para herramien
     return { message: { content: 'Proceso completado.' } };
   };
 
-  const respuesta = await consultarJarvis('reserva cita el 2026-12-10 a las 11:00 para David', [], {
+  const respuesta = await consultarFerralith('reserva cita el 2026-12-10 a las 11:00 para David', [], {
     mcpRegistry: mockRegistry,
     chatCompletion: mockChatCompletion,
     chatId: 'test-mcp-dedup-' + Date.now()
