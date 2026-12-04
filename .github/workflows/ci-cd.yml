@@ -1,4 +1,4 @@
-name: CI-CD F.R.I.D.A.Y-bot
+name: CI-CD ferralith
 
 on:
   push:

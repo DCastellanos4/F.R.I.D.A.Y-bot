@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * quality-gate.mjs - Puerta de calidad del CI/CD de F.R.I.D.A.Y-bot.
+ * quality-gate.mjs - Puerta de calidad del CI/CD de ferralith.
  *
  * Criterio aprobado por David (WhatsApp 2026-11-05 22:27):
  *   - Tests CRITICOS: todos ejecutados, 0 fallos y 0 omitidos (skip = fallo).

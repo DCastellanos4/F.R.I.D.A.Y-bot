@@ -16,7 +16,7 @@
 
 **What it solves:** one WhatsApp chat as the control surface for one person's digital operations - messaging, reminders, a personal knowledge base, media downloads and administration of a real Linux server, with automated CI quality gates on every push (critical battery at 100%, full suite at 95% or better).
 
-**Documentation:** architecture, engineering decisions, the full feature matrix, security standards and known limitations live on the [project documentation site](https://dcastellanos4.github.io/F.R.I.D.A.Y-bot/).
+**Documentation:** architecture, engineering decisions, the full feature matrix, security standards and known limitations live on the [project documentation site](https://dcastellanos4.github.io/ferralith/).
 
 ---
 
@@ -61,8 +61,8 @@ flowchart LR
 
 ### 2. Installation
 ```bash
-git clone https://github.com/DCastellanos4/F.R.I.D.A.Y-bot.git
-cd F.R.I.D.A.Y-bot
+git clone https://github.com/DCastellanos4/ferralith.git
+cd ferralith
 npm install
 npm run setup:browser
 ```
