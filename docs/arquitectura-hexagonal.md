@@ -116,7 +116,7 @@ una ruta tmp por proceso: el estado compartido (`data/`) no se toca y dos
 ejecuciones seguidas de la suite no colisionan (fallo observado el
 8 nov 2026, 13 pruebas; corregido sin limpiar datos compartidos). Las
 pruebas que conducen al agente directamente usan
-`tests/helpers/jarvisAislado.js` con la misma regla.
+`tests/helpers/ferralithAislado.js` con la misma regla.
 
 ## Precedencia de inyeccion
 

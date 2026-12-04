@@ -58,7 +58,7 @@ Ferralith no es un chatbot de preguntas y respuestas. Es un sistema operativo au
   - Clasifica el texto entrante en un dominio tematico: `devops`, `finanzas`, `bienestar`, `citas`, `conversacion`.
   - Poda el catalogo de 140 a un subconjunto de 5 a 8 herramientas especializadas.
 - **Nivel 2 (Bucle de Razonamiento del Agente)**:
-  - Fichero: `src/core/ferralithAgent.js` (funcion `consultarJarvis`).
+  - Fichero: `src/core/ferralithAgent.js` (funcion `consultarFerralith`).
   - El LLM recibe solo el subconjunto acotado.
   - Soporta ejecucion en multiples rondas (multi-step tool execution) con limite de 5 iteraciones maximo.
 
