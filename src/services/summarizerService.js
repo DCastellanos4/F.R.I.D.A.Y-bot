@@ -128,7 +128,7 @@ export async function extraerTextoDeUrl(url) {
 }
 
 /**
- * Ejecuta el resumen inteligente con FRIDAY formateado para WhatsApp
+ * Ejecuta el resumen inteligente con Ferralith formateado para WhatsApp
  */
 export async function generarResumenInteligente(url) {
   const datos = await extraerTextoDeUrl(url);
@@ -137,7 +137,7 @@ export async function generarResumenInteligente(url) {
     return `[Aviso] David, no he podido leer el enlace: ${datos.error}`;
   }
 
-  console.log(`[D.A.V.I.S.] [Resumidor] Sintetizando con FRIDAY el contenido de "${datos.titulo}" (${datos.tipo})...`);
+  console.log(`[Ferralith] [Resumidor] Sintetizando con Ferralith el contenido de "${datos.titulo}" (${datos.tipo})...`);
 
   const prompt = `Analiza y resume el siguiente contenido de forma clara y directa para leer en WhatsApp.
 

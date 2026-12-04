@@ -397,7 +397,7 @@ ${item.url}`;
         item.alertaDisparada = true;
         const ahorro = (item.precioInicial - item.precioActual).toFixed(2);
 
-        const textoAlerta = `[Sniper] *¡ALERTA TÁCTICA DE FRIDAY (SNIPER)!* [Sniper]\n\nJefe, el objetivo que teníamos fijado acaba de caer a tu precio deseado:\n\n *${item.nombre}*\n *Precio actual:* ${item.precioActual}€ (Meta: ${item.precioObjetivo}€)\n *Ahorro respecto al inicio:* ${ahorro > 0 ? ahorro + '€' : 'En precio objetivo'}\n\n *Comprar antes de que se agote:* ${item.url}`;
+        const textoAlerta = `[Sniper] *¡ALERTA TÁCTICA DE FERRALITH (SNIPER)!* [Sniper]\n\nJefe, el objetivo que teníamos fijado acaba de caer a tu precio deseado:\n\n *${item.nombre}*\n *Precio actual:* ${item.precioActual}€ (Meta: ${item.precioObjetivo}€)\n *Ahorro respecto al inicio:* ${ahorro > 0 ? ahorro + '€' : 'En precio objetivo'}\n\n *Comprar antes de que se agote:* ${item.url}`;
 
         console.log(`\n========================================\n${textoAlerta}\n========================================\n`);
         alertasGeneradas.push(textoAlerta);

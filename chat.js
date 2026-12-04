@@ -13,7 +13,7 @@ const rl = readline.createInterface({
 
 console.clear();
 console.log('====================================================');
-console.log('[D.A.V.I.S.] F.R.I.D.A.Y. - TERMINAL TÁCTICA INTERACTIVA');
+console.log('[Ferralith] F.R.I.D.A.Y. - TERMINAL TÁCTICA INTERACTIVA');
 console.log('====================================================');
 console.log('Puedes pedirle recordatorios, clima, noticias, memoria o charlar.');
 console.log('Escribe "salir" o pulsa Ctrl+C para terminar.\n');
@@ -43,7 +43,7 @@ function promptUsuario() {
         return;
       }
 
-      console.log('\n[D.A.V.I.S.] FRIDAY está evaluando...');
+      console.log('\n[Ferralith] está evaluando...');
       const inicio = Date.now();
       const inbound = crearInboundMessage({ userId: 'cli-local', text: texto, channel: 'cli' });
       const respuesta = await procesarMensajeEntrante(inbound, {
@@ -56,7 +56,7 @@ function promptUsuario() {
       });
       const tiempo = ((Date.now() - inicio) / 1000).toFixed(1);
 
-      console.log(`\n[Chat] FRIDAY (${tiempo}s):`);
+      console.log(`\n[Chat] Ferralith (${tiempo}s):`);
       console.log(respuesta);
       console.log('\n----------------------------------------------------');
 
@@ -67,7 +67,7 @@ function promptUsuario() {
         historial.splice(0, 2);
       }
     } catch (err) {
-      console.error('\n[Error] Error al consultar a FRIDAY:', err.message);
+      console.error('\n[Error] Error al consultar a Ferralith:', err.message);
     }
 
     promptUsuario();

@@ -276,7 +276,7 @@ export async function resolverSeleccionConDosNiveles({ seleccion, intenciones, m
  */
 export function analizarIntencion(mensaje) {
   const norm = normalizarTexto(mensaje);
-  const sinNombre = norm.replace(/\b(jarvis|friday|viernes)\b/gi, '').replace(/\s+/g, ' ').trim();
+  const sinNombre = norm.replace(/\b(jarvis|friday|viernes|davis|ferralith)\b/gi, '').replace(/\s+/g, ' ').trim();
   const tieneUrl = /(https?:\/\/[^\s]+)/i.test(mensaje);
 
   // Detección de charla puramente conversacional
@@ -426,7 +426,7 @@ export function analizarIntencion(mensaje) {
     github: /(crea(r)?\s+(una?\s+)?rama|crea(r)?\s+(un\s+)?commit|haz\s+commit|hacer\s+commit|empuja(r)?\s+(la\s+)?rama|git\s+push|abre\s+(una\s+)?pr|abrir\s+(una\s+)?(pull\s+request|pr)|ejecuta(r)?\s+(la\s+)?tarea\s+(de\s+)?programaci[oó]n|pull\s+request|git\s+(branch|checkout|commit|push))/i,
 
     // Cuotas y planes tenant
-    cuota: /(cuota|tokens?|limite\s+(de\s+)?(tokens|peticiones|uso)|plan(es)?\s+(de\s+)?(davis|suscripci[oó]n)|upgrade\s+(de\s+)?plan|cambiar\s+(de\s+)?plan|subir\s+(de\s+)?plan|mi\s+plan|suscripci[oó]n)/i,
+    cuota: /(cuota|tokens?|limite\s+(de\s+)?(tokens|peticiones|uso)|plan(es)?\s+(de\s+)?(davis|ferralith|suscripci[oó]n)|upgrade\s+(de\s+)?plan|cambiar\s+(de\s+)?plan|subir\s+(de\s+)?plan|mi\s+plan|suscripci[oó]n)/i,
 
     // Memoria procedural y reglas operativas del usuario
     procedural: /(reglas?\s+procedural(es)?|preferencias?\s+(?:aprendidas|operativas)|(?:dime|ver|lista(?:r)?|mostrar|muestra|qu[eé]|cu[aá]les)\s+(?:las\s+|mis\s+)?reglas|a\s+partir\s+de\s+ahora|de\s+ahora\s+en\s+adelante|siempre\s+que\s+(?:te\s+)?pida|(?:borra|elimina|quita|olvida)\s+(?:la\s+)?regla)/i,
