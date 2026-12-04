@@ -1,13 +1,15 @@
 <p align="center">
-  <img src="assets/ferralith-banner.png" alt="Ferralith: a hexagonal stone cut by a vein of iron. What it does, it writes down." width="720">
+  <img src="assets/ferralith-badge.png" alt="Ferralith" height="48">
 </p>
 
+<p align="center"><em>What it does, it writes down.</em></p>
+
 <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg?labelColor=34302B&color=CF7A45" alt="License: MIT"></a>
-  <a href="https://nodejs.org/"><img src="https://img.shields.io/badge/Node.js-20.x+-green.svg?labelColor=34302B&color=CF7A45" alt="Node.js"></a>
-  <a href="https://ubuntu.com/"><img src="https://img.shields.io/badge/Platform-Linux%20ARM64%20%7C%20Ubuntu-orange.svg?labelColor=34302B&color=CF7A45" alt="Platform"></a>
-  <a href="tests/run_all.js"><img src="https://img.shields.io/badge/Tests-804%20total%20%C2%B7%20802%20passed%20%C2%B7%202%20skipped-green.svg?labelColor=34302B&color=CF7A45" alt="Tests"></a>
-  <a href="https://github.com/WhiskeySockets/Baileys"><img src="https://img.shields.io/badge/WhatsApp-Baileys%20MultiDevice-darkgreen.svg?labelColor=34302B&color=CF7A45" alt="WhatsApp"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
+  <a href="https://nodejs.org/"><img src="https://img.shields.io/badge/Node.js-20.x+-green.svg" alt="Node.js"></a>
+  <a href="https://ubuntu.com/"><img src="https://img.shields.io/badge/Platform-Linux%20ARM64%20%7C%20Ubuntu-orange.svg" alt="Platform"></a>
+  <a href="tests/run_all.js"><img src="https://img.shields.io/badge/Tests-804%20total%20%C2%B7%20802%20passed%20%C2%B7%202%20skipped-green.svg" alt="Tests"></a>
+  <a href="https://github.com/WhiskeySockets/Baileys"><img src="https://img.shields.io/badge/WhatsApp-Baileys%20MultiDevice-darkgreen.svg" alt="WhatsApp"></a>
 </p>
 
 **Ferralith** (code name D.A.V.I.S., the name the code and the bot persona still use) is a self-hosted personal AI assistant running 24/7 on an Oracle Cloud VPS under PM2. It pairs a sober J.A.R.V.I.S.-style persona (zero-emoji Spanish) with real SysAdmin and DevOps automation: WhatsApp multi-device chat over the native WebSocket protocol, multi-provider LLM tool calling, local Whisper.cpp voice transcription, Edge-TTS voice replies, and self-healing infrastructure watchdogs.
