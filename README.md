@@ -119,7 +119,7 @@ pm2 save
 
 ## Configuracion de Tokens y Accesos por Tenant
 
-D.A.V.I.S. opera con aislamiento multi-tenant (`DAVIS_TENANTS_ENABLED=1`, definido en `src/core/tenancy.js`): el `propietario` conserva las rutas historicas en `data/` y cada tenant adicional aisla sus datos en `data/tenants/<tenant_id>/`, mientras que las credenciales de integracion se configuran en el entorno del servidor (`.env` / `DAVIS_ENV_FILE`, nunca por chat).
+Ferralith opera con aislamiento multi-tenant (`DAVIS_TENANTS_ENABLED=1`, definido en `src/core/tenancy.js`): el `propietario` conserva las rutas historicas en `data/` y cada tenant adicional aisla sus datos en `data/tenants/<tenant_id>/`, mientras que las credenciales de integracion se configuran en el entorno del servidor (`.env` / `DAVIS_ENV_FILE`, nunca por chat).
 
 Resumen de variables principales en `.env`:
 
