@@ -8,9 +8,9 @@ Politica de estilo: Cero emojis, castellano tecnico, contratos verificables
 
 ## 1. Proposito y Contexto
 
-D.A.V.I.S. cuenta actualmente con 140 herramientas declaradas de forma monolitica en `src/core/tools.js` e integradas en `src/core/jarvisAgent.js`. Aunque existe un podador de intenciones (`src/services/specialistRouterService.js`), el catalogo completo excede el limite duro de 128 herramientas impuesto por APIs de proveedores en la nube (como OpenAI o Groq). Cuando el clasificador duda o se activa la red de seguridad, el catalogo se trunca de manera forzada.
+Ferralith cuenta actualmente con 140 herramientas declaradas de forma monolitica en `src/core/tools.js` e integradas en `src/core/jarvisAgent.js`. Aunque existe un podador de intenciones (`src/services/specialistRouterService.js`), el catalogo completo excede el limite duro de 128 herramientas impuesto por APIs de proveedores en la nube (como OpenAI o Groq). Cuando el clasificador duda o se activa la red de seguridad, el catalogo se trunca de manera forzada.
 
-Asimismo, la meta de comercializar D.A.V.I.S. para verticales de negocio (por ejemplo, gestion de reservas y citas en comercios locales, monitorizacion de servidores DevOps o extraccion contable de facturas) exige que un cliente particular o comercio jamas cargue herramientas innecesarias de otros sectores.
+Asimismo, la meta de comercializar Ferralith para verticales de negocio (por ejemplo, gestion de reservas y citas en comercios locales, monitorizacion de servidores DevOps o extraccion contable de facturas) exige que un cliente particular o comercio jamas cargue herramientas innecesarias de otros sectores.
 
 Este documento formaliza la Especificacion de Requisitos del Sistema (ERS) para migrar el catalogo de herramientas hacia una arquitectura basada en **Model Context Protocol (MCP)**, combinada con **Carga Dinamica Semantica (Dynamic Tool Selection)** y perfiles aislados por tenant.
 
@@ -85,7 +85,7 @@ El monolito de herramientas se fragmentara en micro-servidores MCP independiente
 5. **`mcp-server-lifestyle` (Asistente Personal)**:
    - Habitos, menus semanales, listas de compra, horarios Renfe GTFS en vivo y radar de vuelos.
 
-### RF-MCP-02: Adaptador Cliente MCP en D.A.V.I.S. (`McpClientAdapter`)
+### RF-MCP-02: Adaptador Cliente MCP en Ferralith (`McpClientAdapter`)
 - Debe implementar el estandar JSON-RPC 2.0 segun la especificacion formal de MCP.
 - Debe soportar inicio bajo demanda (*lazy spawn*) y reutilizacion de procesos persistentes (*warm pool*).
 - Debe mapear de forma transparente las herramientas devueltas por `tools/list` al formato nativo `tools: [{ type: "function", function: ... }]` consumido por el LLM.
@@ -94,7 +94,7 @@ El monolito de herramientas se fragmentara en micro-servidores MCP independiente
 ### RF-MCP-03: Enrutamiento Dinamico y Acotamiento de Esquemas (Tool RAG)
 Para garantizar que el modelo nunca reciba mas de 128 herramientas:
 - **Fase 1 (Filtrado por Tenant/Ambito)**:
-  - Si el emisor es un cliente de comercio local (ej. peluqueria), D.A.V.I.S. solo conecta `mcp-server-booking`.
+  - Si el emisor es un cliente de comercio local (ej. peluqueria), Ferralith solo conecta `mcp-server-booking`.
   - Si el emisor es el administrador tecnico, se anade `mcp-server-devops`.
 - **Fase 2 (Busqueda Semantica Top-K)**:
   - En peticiones abiertas del propietario donde multiples dominios estan habilitados, un indice FTS5/vectorial indexa los esquemas de herramientas (`nombre`, `descripcion`, `parametros_clave`).
@@ -103,7 +103,7 @@ Para garantizar que el modelo nunca reciba mas de 128 herramientas:
 
 ### RF-MCP-04: Mantenimiento de Politicas de Seguridad y Guardarrailes
 - La migracion a MCP no debilita las guardias existentes:
-  - Comandos destructivos en `mcp-server-devops` siguen requiriendo token OTP de 6 digitos verificado en memoria de D.A.V.I.S. antes de emitir la orden `tools/call`.
+  - Comandos destructivos en `mcp-server-devops` siguen requiriendo token OTP de 6 digitos verificado en memoria de Ferralith antes de emitir la orden `tools/call`.
   - Anonimizacion PII (RNF-04): ningun texto no anonimizado sale hacia modelos externos en la seleccion de herramientas.
   - Trazabilidad y auditoria: cada invocacion a un servidor MCP registra emisor, servidor destino, metodo y hash de parametros en `data/audit_mcp.jsonl`.
 
@@ -112,13 +112,13 @@ Para garantizar que el modelo nunca reciba mas de 128 herramientas:
 ## 4. Requisitos No Funcionales (RNF)
 
 - **RNF-MCP-01 (Latencia IPC)**: El retardo introducido por la comunicacion JSON-RPC sobre stdio no debe exceder 15 milisegundos por transaccion de herramienta.
-- **RNF-MCP-02 (Aislamiento de Fallos)**: El colapso, excepcion no capturada o fallo de memoria en un servidor MCP secundario jamas debe detener el proceso central de D.A.V.I.S. (`whatsappBot.js` o `api.js`). El error debe aislarse y notificarse al usuario como fallo de servicio externo.
+- **RNF-MCP-02 (Aislamiento de Fallos)**: El colapso, excepcion no capturada o fallo de memoria en un servidor MCP secundario jamas debe detener el proceso central de Ferralith (`whatsappBot.js` o `api.js`). El error debe aislarse y notificarse al usuario como fallo de servicio externo.
 - **RNF-MCP-03 (Consumo de Memoria en VPS)**: Cada micro-servidor MCP en Node.js o Python debe limitar su espacio de trabajo (*heap*) a un maximo de 128 MB de RAM.
-- **RNF-MCP-04 (Compatibilidad Regresiva)**: El sistema debe poder operar en modo hibrido mediante una variable de entorno (`DAVIS_MCP_ENABLED=1`). En su defecto (`0`), D.A.V.I.S. conserva el catalogo monolitico local.
+- **RNF-MCP-04 (Compatibilidad Regresiva)**: El sistema debe poder operar en modo hibrido mediante una variable de entorno (`DAVIS_MCP_ENABLED=1`). En su defecto (`0`), Ferralith conserva el catalogo monolitico local.
 
 ---
 
-## 5. Guia Paso a Paso de Implementacion Adaptada a D.A.V.I.S.
+## 5. Guia Paso a Paso de Implementacion Adaptada a Ferralith
 
 ### Paso 1: Definicion del Puerto Hexagonal y Estructuras de Datos
 Crear el puerto de conexion en `src/ports/outbound/McpClientPort.js`:
@@ -134,7 +134,7 @@ export class McpClientPort {
 ### Paso 2: Implementacion del Adaptador Stdio MCP
 Crear `src/adapters/outbound/mcp/stdioMcpClientAdapter.js`:
 - Usa el SDK oficial `@modelcontextprotocol/sdk` (o un cliente ligero JSON-RPC 2.0 sobre `child_process.spawn`).
-- Control de ciclo de vida del subproceso con cierre seguro (*graceful shutdown*) al terminar D.A.V.I.S.
+- Control de ciclo de vida del subproceso con cierre seguro (*graceful shutdown*) al terminar Ferralith
 - Interceptor de stdout/stderr para evitar contaminacion de logs con datos sensibles.
 
 ### Paso 3: Modularizacion del Primer Servidor (`mcp-server-booking`)

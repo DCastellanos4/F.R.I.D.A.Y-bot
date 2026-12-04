@@ -1,5 +1,5 @@
 # ESPECIFICACION DE REQUISITOS DEL SISTEMA (ERS)
-## D.A.V.I.S. NEXT LEVEL: ARQUITECTURA DISTRIBUIDA, INFERENCIA ESPECULATIVA Y MCP
+## Ferralith NEXT LEVEL: ARQUITECTURA DISTRIBUIDA, INFERENCIA ESPECULATIVA Y MCP
 ### Documento de Ingenieria de Software y Arquitectura de Sistemas
 ### Version: 3.0.0-PROD
 ### Fecha: Noviembre 2026
@@ -10,10 +10,10 @@
 ## 1. INTRODUCCION Y ALCANCE
 
 ### 1.1 Proposito
-El presente documento define la Especificacion de Requisitos del Sistema (ERS) para la evolucion arquitectonica de D.A.V.I.S. hacia un estandar de madurez industrial de nivel Staff/Principal Engineer, orientado a la comercializacion en formato SaaS B2B/B2C y a la superacion de auditorias tecnicas de alta exigencia.
+El presente documento define la Especificacion de Requisitos del Sistema (ERS) para la evolucion arquitectonica de Ferralith hacia un estandar de madurez industrial de nivel Staff/Principal Engineer, orientado a la comercializacion en formato SaaS B2B/B2C y a la superacion de auditorias tecnicas de alta exigencia.
 
 ### 1.2 Alcance del Sistema
-D.A.V.I.S. evoluciona de un agente reactivo acoplado a un sistema distribuido tolerante a fallos, asincrono, con inferencia especulativa multinivel, persistencia vectorial industrial y desacoplamiento total de herramientas mediante estandares abiertos (Model Context Protocol).
+Ferralith evoluciona de un agente reactivo acoplado a un sistema distribuido tolerante a fallos, asincrono, con inferencia especulativa multinivel, persistencia vectorial industrial y desacoplamiento total de herramientas mediante estandares abiertos (Model Context Protocol).
 
 ### 1.3 Estado Base del Sistema (Baseline Auditado)
 El sistema actual cuenta con:
@@ -67,11 +67,11 @@ El sistema actual cuenta con:
 ### RF-04: Infraestructura Model Context Protocol (MCP Client & Host)
 * **Descripcion**: Estandarizar la declaracion, descubrimiento y ejecucion de herramientas externas adoptando la especificacion abierta Model Context Protocol (MCP).
 * **Componente MCP Client**:
-  - D.A.V.I.S. actua como cliente MCP nativo.
+  - Ferralith actua como cliente MCP nativo.
   - Conecta servidores MCP externos a traves de transporte `stdio` o `Server-Sent Events (SSE)`.
   - Permite descubrir dinamicamente capacidades externas (ej: servidores MCP de Jira, GitHub, Stripe, PostgreSQL, Notion, Docker) sin modificar codigo fuente del nucleo.
 * **Componente MCP Host**:
-  - D.A.V.I.S. expone sus propias herramientas auditadas (calendario, gastos, finanzas, transporte Renfe) como servidor MCP para que otros agentes o sistemas corporativos puedan consumirlas de forma segura.
+  - Ferralith expone sus propias herramientas auditadas (calendario, gastos, finanzas, transporte Renfe) como servidor MCP para que otros agentes o sistemas corporativos puedan consumirlas de forma segura.
 * **Seguridad y Sandboxing**:
   - Cada conexion MCP externa opera en un proceso hijo restringido con limites de CPU/memoria y politicas RBAC asignadas por tenant.
 
@@ -159,14 +159,14 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-    DAVIS["D.A.V.I.S. Core Engine"]
+    Ferralith["Ferralith Core Engine"]
     
     subgraph MCP_Architecture ["Arquitectura de Herramientas MCP"]
-        DAVIS -->|MCP Client Transport (stdio / SSE)| M1["Servidor MCP GitHub / DevOps"]
-        DAVIS -->|MCP Client Transport (stdio / SSE)| M2["Servidor MCP Postgres / Data"]
-        DAVIS -->|MCP Client Transport (stdio / SSE)| M3["Servidor MCP Servicios de Terceros"]
+        Ferralith -->|MCP Client Transport (stdio / SSE)| M1["Servidor MCP GitHub / DevOps"]
+        Ferralith -->|MCP Client Transport (stdio / SSE)| M2["Servidor MCP Postgres / Data"]
+        Ferralith -->|MCP Client Transport (stdio / SSE)| M3["Servidor MCP Servicios de Terceros"]
         
-        DAVIS -.->|MCP Host Server| EXT["Sistemas Corporativos Externos"]
+        Ferralith -.->|MCP Host Server| EXT["Sistemas Corporativos Externos"]
     end
 ```
 

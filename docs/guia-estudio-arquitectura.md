@@ -1,4 +1,4 @@
-# D.A.V.I.S. - Guia Maestra de Estudio de Arquitectura e Ingenieria
+# Ferralith - Guia Maestra de Estudio de Arquitectura e Ingenieria
 
 Documento de preparacion tecnica para entrevistas de trabajo y comprension profunda del sistema.  
 Politica de estilo: Cero emojis, castellano tecnico, respuestas estructuradas para comites de evaluacion.  
@@ -25,8 +25,8 @@ Politica de estilo: Cero emojis, castellano tecnico, respuestas estructuradas pa
 
 ## Sesion 1: Filosofia, Arquitectura Hexagonal y Puertos de Entrada
 
-### 1.1 Que es D.A.V.I.S. de verdad
-D.A.V.I.S. (Digital Autonomous Voice & Intelligence System) no es un chatbot de preguntas y respuestas. Es un sistema operativo autonomo personal operado a traves de WhatsApp. Integra un bucle de agentes con capacidad de ejecucion real sobre un servidor Linux (VPS Oracle Cloud), con control de procesos, monitorizacion activa y automatizacion de tareas vitales.
+### 1.1 Que es Ferralith de verdad
+Ferralith no es un chatbot de preguntas y respuestas. Es un sistema operativo autonomo personal operado a traves de WhatsApp. Integra un bucle de agentes con capacidad de ejecucion real sobre un servidor Linux (VPS Oracle Cloud), con control de procesos, monitorizacion activa y automatizacion de tareas vitales.
 
 ### 1.2 Arquitectura Hexagonal (Puertos y Adaptadores)
 - **Principio**: La logica de negocio (el agente y las reglas de decision) no sabe nada de WhatsApp, ni de bases de datos, ni de APIs de modelos especificas.
@@ -189,7 +189,7 @@ Si un bot ejecuta una tarea y envia el mensaje directamente por red:
 
 ### 8.1 Por que SQLite para Grafos de Conocimiento
 - Evita la dependencia de infraestructuras pesadas como Neo4j, reduciendo el consumo de RAM en VPS de recursos ajustados a cero overhead adicional.
-- Permite transacciones ACID nativas acopladas con el resto del modelo de datos relacional de D.A.V.I.S.
+- Permite transacciones ACID nativas acopladas con el resto del modelo de datos relacional de Ferralith
 
 ### 8.2 Modelo de Datos (Migracion 015)
 - **Fichero**: `src/database/migrations/015_knowledge_graph_sqlite.sql`.
@@ -255,7 +255,7 @@ Si un bot ejecuta una tarea y envia el mensaje directamente por red:
 ### 11.2 Precios y Horarios de Transporte Ferroviario (Renfe)
 - **Fichero**: `src/services/renfeService.js`.
 - Consulta en vivo de conexiones, trayectos, horarios y tarifas de trenes directos.
-- Permite a D.A.V.I.S. cotizar viajes y recordar al usuario opciones optimas por coste y duracion desde el chat.
+- Permite a Ferralith cotizar viajes y recordar al usuario opciones optimas por coste y duracion desde el chat.
 
 ### 11.3 Agente Autonomo de GitHub
 - **Fichero**: `src/services/githubAgentService.js`.
@@ -271,8 +271,8 @@ Si un bot ejecuta una tarea y envia el mensaje directamente por red:
 
 ### 12.1 Flujo en Grupos de WhatsApp (`@g.us`) y Politica Fail-Closed
 - **Fichero**: `src/services/groupInteractionService.js`.
-- **Deteccion de menciones**: Expresion regular `@DAVIS`, prefijo `davis:` o metadato `contextInfo.mentionedJid` que apunte al bot.
-- **Politica de silencio**: Si el mensaje dentro del grupo no va dirigido expresamente a D.A.V.I.S., se descarta silenciosamente (`ignorado: true`), registrando el mensaje en buffer historico para resumenes pero sin emitir trafico ni gastar tokens.
+- **Deteccion de menciones**: Expresion regular `@Ferralith`, prefijo `davis:` o metadato `contextInfo.mentionedJid` que apunte al bot.
+- **Politica de silencio**: Si el mensaje dentro del grupo no va dirigido expresamente a Ferralith, se descarta silenciosamente (`ignorado: true`), registrando el mensaje en buffer historico para resumenes pero sin emitir trafico ni gastar tokens.
 - **Resumen bajo demanda**: Al invocar `davis resume el grupo`, sintetiza los ultimos intercambios y responde citado dentro del hilo.
 
 ### 12.2 Botones Interactivos y Confirmacion Fuera del Modelo
@@ -350,7 +350,7 @@ Especificacion completa en [`docs/ers-cognitivo-v4.md`](ers-cognitivo-v4.md). Si
 **Respuesta recomendada**:  
 "Mediante una estrategia de arquitectura en cascada con saneamiento fail-fast. Para voz, el sistema intenta transcripcion local en Whisper; si el worker local se satura o supera umbrales de latencia, conmuta de inmediato a Groq Whisper Cloud (transcripcion en menos de 1.5s). Para el LLM, eliminamos modelos que introducen penalizaciones criticas en invocacion de herramientas estructuradas (como Qwen) fijando `llama-3.3-70b-versatile` con fallback automatico a modelos locales Ollama si el proveedor cloud agota cuota o rate-limit."
 
-### Pregunta 9: "¿Cual es la estrategia de respaldo y recuperacion ante desastres en D.A.V.I.S.?"
+### Pregunta 9: "¿Cual es la estrategia de respaldo y recuperacion ante desastres en Ferralith?"
 **Respuesta recomendada**:  
 "Disene un servicio programado de respaldo atomico con cifrado AES-256-GCM. El servicio genera un snapshot consistente de SQLite mediante su mecanismo de backup en caliente para evitar bloqueos del Outbox WAL, empaqueta los directorios de los tenants y valida la integridad y el hash criptografico del nuevo archivo (`.davbak`). Solo tras confirmar que la nueva copia de seguridad es valida y autosuficiente en disco secundario, purga la version anterior, manteniendo estrictamente el respaldo mas reciente sin saturar el almacenamiento."
 

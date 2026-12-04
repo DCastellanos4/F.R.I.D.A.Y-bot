@@ -1,12 +1,12 @@
 # Guia de Tokens, Credenciales y Configuracion por Tenant
 
-Guia practica para obtener, configurar y verificar los tokens, claves de API y accesos necesarios para operar D.A.V.I.S. tanto a nivel de servidor/propietario como en modo multi-tenant (`DAVIS_TENANTS_ENABLED=1`).
+Guia practica para obtener, configurar y verificar los tokens, claves de API y accesos necesarios para operar Ferralith tanto a nivel de servidor/propietario como en modo multi-tenant (`DAVIS_TENANTS_ENABLED=1`).
 
 ---
 
 ## 1. Modelo de accesos: servidor/propietario vs tenant
 
-En D.A.V.I.S. existe una separacion estricta entre las credenciales de infraestructura (configuradas en el entorno del proceso) y los datos aislados por `tenant_id`.
+En Ferralith existe una separacion estricta entre las credenciales de infraestructura (configuradas en el entorno del proceso) y los datos aislados por `tenant_id`.
 
 ### 1.1 Que se configura a nivel de servidor / propietario (`.env`)
 
@@ -198,7 +198,7 @@ Todas se gestionan en `src/services/hogarService.js` y solo estan disponibles pa
 
 - **Home Assistant (`DAVIS_HA_URL` + `DAVIS_HA_TOKEN`)**:
   1. En tu instancia de Home Assistant, haz clic en tu perfil de usuario (abajo a la izquierda) > pestana **Seguridad**.
-  2. En **Tokens de acceso de larga duracion**, pulsa **Crear token**, asignale un nombre (p. ej. `DAVIS`) y copia el token generado.
+  2. En **Tokens de acceso de larga duracion**, pulsa **Crear token**, asignale un nombre (p. ej. `Ferralith`) y copia el token generado.
   3. Configura en `.env`:
      ```env
      DAVIS_HA_URL=http://<lan-address>:8123

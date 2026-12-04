@@ -1,6 +1,6 @@
 # Infraestructura del VPS y Pipeline de Despliegue CI/CD
 
-Especificacion tecnica completa del servidor en produccion y de la cadena de despliegue continuo de D.A.V.I.S.
+Especificacion tecnica completa del servidor en produccion y de la cadena de despliegue continuo de Ferralith
 
 ## 1. Topologia de Infraestructura en el VPS (Oracle Cloud Infrastructure)
 

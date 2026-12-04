@@ -1,6 +1,6 @@
 # Contexto selectivo y presupuesto preventivo
 
-D.A.V.I.S. mantiene Groq y los modelos actuales. No usa MCP ni un proveedor nuevo.
+Ferralith mantiene Groq y los modelos actuales. No usa MCP ni un proveedor nuevo.
 
 - Núcleo breve de personalidad y reglas críticas, siempre presente. Recuerdos, episodios y relaciones son datos, no permisos ni instrucciones nuevas.
 - Solo se incluyen instrucciones de los dominios cuyas herramientas están cargadas. Las preguntas sobre capacidades/configuración conservan sus listas específicas: heuristica para las consultas comunes y recuperacion explicita con descubrir_herramientas.contexto para parafrasis no reconocidas, sin reenviar inventarios siempre. No se truncan historial, argumentos, confirmaciones ni resultados para ahorrar cuota.

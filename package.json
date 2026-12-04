@@ -1,5 +1,5 @@
 {
-  "name": "friday-ai",
+  "name": "ferralith",
   "version": "2.0.0",
   "main": "api.js",
   "scripts": {
@@ -16,7 +16,7 @@
     "assistant",
     "baileys",
     "ollama",
-    "friday",
+    "ferralith",
     "second-brain"
   ],
   "author": "David",

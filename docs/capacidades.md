@@ -1,6 +1,6 @@
 # Capacidades
 
-Catalogo funcional de D.A.V.I.S. en la revision actual, agrupado por area.
+Catalogo funcional de Ferralith en la revision actual, agrupado por area.
 Salvo marca en contra, cada pieza es una herramienta del agente (el
 propietario la pide en lenguaje natural por WhatsApp) y esta operativa sin
 configuracion extra. Las marcas:

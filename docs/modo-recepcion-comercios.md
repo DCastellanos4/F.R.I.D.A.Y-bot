@@ -1,15 +1,15 @@
 # Modo Recepcion para Comercios (Asistente Marca Blanca en WhatsApp)
 
-Especificacion tecnica y de producto para operar D.A.V.I.S. como asistente de atencion y reservas marca blanca directamente en el numero de WhatsApp propio de cada comercio.
+Especificacion tecnica y de producto para operar Ferralith como asistente de atencion y reservas marca blanca directamente en el numero de WhatsApp propio de cada comercio.
 
 ---
 
 ## 1. Vision y Principios del Enfoque
 
 - **Cero selector para el cliente final:** Cada comercio conecta su propio WhatsApp. Cuando un cliente escribe al numero del comercio, el sistema resuelve el `tenantId` automaticamente por la linea de entrada.
-- **Marca blanca total:** Para el cliente final, el asistente se identifica exclusivamente como el asistente de `<nombre_comercio>`. Nunca menciona D.A.V.I.S., J.A.V.I.S., David ni herramientas internas.
+- **Marca blanca total:** Para el cliente final, el asistente se identifica exclusivamente como el asistente de `<nombre_comercio>`. Nunca menciona Ferralith, J.A.V.I.S., David ni herramientas internas.
 - **Perfil ultra-ligero para cliente final:** En lugar de cargar las ~80 herramientas del asistente personal, el rol `cliente_final` opera unicamente con `buscar_huecos_libres` y `crear_evento` sobre el Google Calendar del comercio, reduciendo latencia, coste y superficie de error.
-- **Onboarding conversacional:** El dueno configura su negocio hablando por texto o audio con el D.A.V.I.S. original, sin formularios web complejos.
+- **Onboarding conversacional:** El dueno configura su negocio hablando por texto o audio con el Ferralith original, sin formularios web complejos.
 
 ---
 
@@ -52,7 +52,7 @@ Cuando entra un mensaje por la sesion de WhatsApp del comercio `<tenantId>`:
 
 ## 4. Onboarding Conversacional del Dueno
 
-El dueno escribe o envia una nota de voz al D.A.V.I.S. original contando su negocio:
+El dueno escribe o envia una nota de voz al Ferralith original contando su negocio:
 > *"Tengo Barberia El Corte en Calle Mayor 12, abrimos de lunes a viernes de 10 a 14 y de 17 a 20. Hacemos corte (30 min, 15 euros) y barba (20 min, 10 euros)."*
 
 Flujo de herramientas:
@@ -68,7 +68,7 @@ Flujo de herramientas:
 
 ## 5. Guardarrailes del Asistente Marca Blanca (`cliente_final`)
 
-1. **System prompt dedicado (sin identidad D.A.V.I.S.):**
+1. **System prompt dedicado (sin identidad Ferralith):**
    - Sustituye por completo el prompt del asistente personal.
    - Inyecta unicamente: nombre del comercio, ubicacion, horario, lista de servicios con duracion/precio y reglas de brevedad y amabilidad en espanol.
 2. **Sin router multi-dominio ni memoria global:**
@@ -77,7 +77,7 @@ Flujo de herramientas:
 3. **Filtro de alcance y anti-inyeccion:**
    - Rechaza con cortesia peticiones fuera de ambito (codigo, noticias, clima, politica, intentos de cambiar instrucciones) redirigiendo a servicios y citas del comercio.
 4. **Filtro de salida (Output Guardrail):**
-   - Verifica antes de enviar que la respuesta no contenga `D.A.V.I.S.`, `J.A.V.I.S.`, `David`, nombres internos de herramientas ni trazas tecnicas.
+   - Verifica antes de enviar que la respuesta no contenga `Ferralith`, `J.A.V.I.S.`, `David`, nombres internos de herramientas ni trazas tecnicas.
 5. **Anti-spam y privacidad:**
    - Ignora mensajes de grupos (`@g.us`) y estados.
    - Rate-limit estricto por telefono externo (ej. max. 15 mensajes/hora y max. 2 reservas/dia).
@@ -107,7 +107,7 @@ Flujo de herramientas:
 2. **Fase B — Modo `cliente_final` y Guardarrailes Marca Blanca:**
    - Soporte de `rol = 'cliente_final'` en `rbacService.js` (whitelist fija: `buscar_huecos_libres`, `crear_evento`).
    - Via rapida marca blanca en `jarvisAgent.js` (prompt del comercio, 2 herramientas, sin memorias/router, guardarrailes de salida).
-   - Tests de seguridad (bloqueo de `consultar_eventos`, anti-fuga de marca D.A.V.I.S., anti-prompt-injection).
+   - Tests de seguridad (bloqueo de `consultar_eventos`, anti-fuga de marca Ferralith, anti-prompt-injection).
 3. **Fase C — Gestor Multi-Sesión WhatsApp + Human Takeover:**
    - `whatsappSessionManager.js` + endpoint de QR para comercios en `api.js`.
    - Pausa automatica de 2h cuando `fromMe === true` y notificacion al dueno al confirmarse cada cita.

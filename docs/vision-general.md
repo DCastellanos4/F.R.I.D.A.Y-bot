@@ -1,6 +1,6 @@
 # Vision general
 
-D.A.V.I.S. (Digital Autonomous Voice & Intelligence System) es un asistente
+Ferralith es un asistente
 personal que opera por WhatsApp para un unico propietario. Corre de forma
 continua en un VPS y combina un agente de lenguaje con herramientas,
 memoria persistente, monitores proactivos y una API REST auxiliar.

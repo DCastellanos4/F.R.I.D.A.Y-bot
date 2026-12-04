@@ -1,5 +1,5 @@
 # ESPECIFICACION TECNICA DE EVOLUCION COGNITIVA (ERS v4.0)
-## D.A.V.I.S. Inteligencia Adaptativa, Planificacion y Metacognicion
+## Ferralith Inteligencia Adaptativa, Planificacion y Metacognicion
 ### Version: 4.0.0-COG
 ### Fecha: Noviembre 2026
 ### Politica de Estilo: Estricta Politica de Cero Emojis
@@ -9,7 +9,7 @@
 ## 1. INTRODUCCION Y ALCANCE
 
 ### 1.1 Proposito
-Este documento especifica los siete pilares cognitivos para evolucionar el nucleo de razonamiento de D.A.V.I.S. (`src/core/jarvisAgent.js` y capa de servicios) desde un bucle ReAct lineal hacia una arquitectura cognitiva adaptativa con aprendizaje procedural, planificacion multi-paso, autocritica acotada, enrutado por complejidad, GraphRAG de 2 saltos, feedback de latencia y proactividad basada en rutinas.
+Este documento especifica los siete pilares cognitivos para evolucionar el nucleo de razonamiento de Ferralith (`src/core/jarvisAgent.js` y capa de servicios) desde un bucle ReAct lineal hacia una arquitectura cognitiva adaptativa con aprendizaje procedural, planificacion multi-paso, autocritica acotada, enrutado por complejidad, GraphRAG de 2 saltos, feedback de latencia y proactividad basada en rutinas.
 
 ### 1.2 Alcance y Exclusiones Explicitas
 - **Incluido en el alcance:** Nucleo cognitivo, memoria procedural y de rutinas en SQLite, enrutado en cascada, extractor y traversal de grafo, planificador de tareas compuestas, modulo de reflexion/critica, feedback asincrono de progreso en canales e integracion en `dailyBriefing.js`.

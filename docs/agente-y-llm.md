@@ -38,7 +38,7 @@ una garantia de cuota del proveedor. Detalle en [eficiencia-ia.md](eficiencia-ia
 
 `src/core/selectiveContext.js` compone el system prompt por piezas:
 
-- `NUCLEO_PERSONALIDAD`: identidad y tono de D.A.V.I.S., siempre presente.
+- `NUCLEO_PERSONALIDAD`: identidad y tono de Ferralith, siempre presente.
 - `CAPACIDADES_MINIMAS`: lista corta de capacidades verificadas, con el
   recordatorio de que una funcion implementada no prueba que su integracion
   este configurada; siempre presente.
