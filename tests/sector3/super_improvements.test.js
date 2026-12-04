@@ -54,7 +54,7 @@ test('1. Agente Programador GitHub: validacion de parametros y creacion de PR', 
   const mockFetch = async () => ({
     ok: true,
     status: 201,
-    json: async () => ({ number: 42, html_url: 'https://github.com/DCastellanos4/F.R.I.D.A.Y-bot/pull/42', title: 'feat: test', state: 'open' })
+    json: async () => ({ number: 42, html_url: 'https://github.com/DCastellanos4/ferralith/pull/42', title: 'feat: test', state: 'open' })
   });
 
   const rPrExitosa = await abrirPullRequest(
@@ -63,7 +63,7 @@ test('1. Agente Programador GitHub: validacion de parametros y creacion de PR', 
   );
   assert.strictEqual(rPrExitosa.ok, true);
   assert.strictEqual(rPrExitosa.numero, 42);
-  assert.strictEqual(rPrExitosa.url, 'https://github.com/DCastellanos4/F.R.I.D.A.Y-bot/pull/42');
+  assert.strictEqual(rPrExitosa.url, 'https://github.com/DCastellanos4/ferralith/pull/42');
 });
 
 test('2. Guardarrailes de Navegacion Web: bloquea logins, pasarelas de pago y carritos', () => {

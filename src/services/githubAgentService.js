@@ -15,7 +15,7 @@ export function getGitHubToken(deps = {}) {
 }
 
 export function getDefaultRepo(deps = {}) {
-  return deps.repo || process.env.DAVIS_REPO_DEFECTO || 'DCastellanos4/F.R.I.D.A.Y-bot';
+  return deps.repo || process.env.DAVIS_REPO_DEFECTO || 'DCastellanos4/ferralith';
 }
 
 function runGit(args, cwd, deps = {}) {

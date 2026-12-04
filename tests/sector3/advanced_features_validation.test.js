@@ -476,7 +476,7 @@ describe('4. GitHub autonomo tools', () => {
       return {
         ok: true,
         json: async () => ({
-          html_url: 'https://github.com/DCastellanos4/F.R.I.D.A.Y-bot/pull/99',
+          html_url: 'https://github.com/DCastellanos4/ferralith/pull/99',
           number: 99,
           title: 'Nueva funcionalidad avanzada',
           state: 'open'

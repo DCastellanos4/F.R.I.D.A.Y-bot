@@ -78,7 +78,7 @@ test('nº9 revisor PR: lee PR y diff via API, resena aqui y NUNCA publica en Git
     if (opts?.headers?.accept === 'application/vnd.github.v3.diff') {
       return { ok: true, text: async () => 'diff --git a/a.js b/a.js\n+const token = "SECRETO123";' };
     }
-    return { ok: true, text: async () => JSON.stringify({ number: 18, title: 'Compras', user: { login: 'David' }, state: 'open', draft: false, changed_files: 9, additions: 500, deletions: 40, body: 'PR de compras', html_url: 'https://github.com/DCastellanos4/F.R.I.D.A.Y-bot/pull/18' }) };
+    return { ok: true, text: async () => JSON.stringify({ number: 18, title: 'Compras', user: { login: 'David' }, state: 'open', draft: false, changed_files: 9, additions: 500, deletions: 40, body: 'PR de compras', html_url: 'https://github.com/DCastellanos4/ferralith/pull/18' }) };
   };
   let promptVisto = '';
   const r = await revisarPullRequest({ numero: 18 }, {
@@ -87,7 +87,7 @@ test('nº9 revisor PR: lee PR y diff via API, resena aqui y NUNCA publica en Git
   });
   assert.equal(r.ok, true);
   assert.equal(r.numero, 18);
-  assert.equal(r.url, 'https://github.com/DCastellanos4/F.R.I.D.A.Y-bot/pull/18');
+  assert.equal(r.url, 'https://github.com/DCastellanos4/ferralith/pull/18');
   assert.match(r.resena, /apto con comentarios/);
   assert.match(r.nota, /NO he publicado ningun comentario/);
   assert.equal(r.conToken, false, 'API publica sin clave por defecto');

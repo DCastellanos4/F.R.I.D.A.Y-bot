@@ -138,7 +138,7 @@ export async function guiarDepuracion({ fallo, contexto } = {}, deps = {}) {
 export async function revisarPullRequest({ numero, repo } = {}, deps = {}) {
   const n = Number(numero);
   if (!Number.isInteger(n) || n <= 0) return { ok: false, error: 'Dime el numero de PR (por ejemplo: "revisa la PR 18").' };
-  const repoObjetivo = String(repo || deps.repoDefecto || process.env.DAVIS_REPO_DEFECTO || 'DCastellanos4/F.R.I.D.A.Y-bot').trim();
+  const repoObjetivo = String(repo || deps.repoDefecto || process.env.DAVIS_REPO_DEFECTO || 'DCastellanos4/ferralith').trim();
   const token = deps.githubToken || process.env.DAVIS_GITHUB_TOKEN || null;
   const cabeceras = { accept: 'application/vnd.github+json', ...(token ? { authorization: `Bearer ${token}` } : {}) };
   const abrir = deps.fetchFn || ((u, o) => fetchSeguro(u, { headers: (o && o.headers) || {} }));

@@ -72,7 +72,7 @@ test('Entrada real: revisar PR lee via fetch inyectado y la resena llega por Wha
   const fetchFalso = async (url, opts) => {
     urls.push(url);
     if (opts?.headers?.accept === 'application/vnd.github.v3.diff') return { ok: true, text: async () => 'diff --git a/x b/x\n+console.log(1);' };
-    return { ok: true, text: async () => JSON.stringify({ number: 18, title: 'Compras', user: { login: 'David' }, state: 'open', changed_files: 9, additions: 500, deletions: 40, body: '', html_url: 'https://github.com/DCastellanos4/F.R.I.D.A.Y-bot/pull/18' }) };
+    return { ok: true, text: async () => JSON.stringify({ number: 18, title: 'Compras', user: { login: 'David' }, state: 'open', changed_files: 9, additions: 500, deletions: 40, body: '', html_url: 'https://github.com/DCastellanos4/ferralith/pull/18' }) };
   };
   const chatFalso = async ({ messages }) => {
     const ultimo = messages[messages.length - 1];

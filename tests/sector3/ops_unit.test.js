@@ -90,7 +90,7 @@ test('nº11 metricas: registra, agrega ranking/tiempos/errores; informe semanal 
 });
 
 test('nº12 repos: instantanea publica; alertas solo opt-in, referencia inicial y aviso de cambios', async () => {
-  const stats = { 'DCastellanos4/F.R.I.D.A.Y-bot': { s: 5, f: 1, i: 2 } };
+  const stats = { 'DCastellanos4/ferralith': { s: 5, f: 1, i: 2 } };
   const fetchFalso = async (url) => {
     const repo = url.split('/repos/')[1];
     const st = stats[repo];
@@ -106,8 +106,8 @@ test('nº12 repos: instantanea publica; alertas solo opt-in, referencia inicial 
   configurarAlertasRepos({ activo: true }, { rutaConfig: cfg });
   const primera = await comprobarActividadRepos({ rutaConfig: cfg, fetchFn: fetchFalso });
   assert.equal(primera.avisos, 0, 'primera lectura: solo referencia');
-  stats['DCastellanos4/F.R.I.D.A.Y-bot'].s = 7;
-  stats['DCastellanos4/F.R.I.D.A.Y-bot'].i = 3;
+  stats['DCastellanos4/ferralith'].s = 7;
+  stats['DCastellanos4/ferralith'].i = 3;
   const encoladas = [];
   const segunda = await comprobarActividadRepos({ rutaConfig: cfg, fetchFn: fetchFalso, enqueue: (a) => encoladas.push(a) });
   assert.equal(segunda.avisos, 1);

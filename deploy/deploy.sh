@@ -1,5 +1,5 @@
 #!/bin/bash
-# deploy.sh - Despliegue de F.R.I.D.A.Y-bot en el VPS Oracle.
+# deploy.sh - Despliegue de ferralith en el VPS Oracle.
 # Lo invoca el workflow por SSH con RELEASE_SHA=<sha probado en CI>.
 #
 # Modelo: RELEASE AISLADA por SHA + corte controlado. El bot en marcha NO se
@@ -17,7 +17,7 @@
 set -euo pipefail
 
 BASE="${DEPLOY_BASE:-/home/ubuntu}"
-REPO_URL="${REPO_URL:-https://github.com/DCastellanos4/F.R.I.D.A.Y-bot.git}"
+REPO_URL="${REPO_URL:-https://github.com/DCastellanos4/ferralith.git}"
 PM2="${PM2_BIN:-pm2}"
 REPO=$BASE/jarvis-repo            # repo git de referencia (solo fetch)
 ENLACE=$BASE/jarvis               # ruta viva que PM2 referencia: symlink a la release

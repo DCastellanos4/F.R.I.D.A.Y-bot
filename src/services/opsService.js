@@ -33,7 +33,7 @@ function leerConfigOps(deps = {}) {
   return {
     vigilanciaDependencias: { activo: false, ...(cfg.vigilanciaDependencias || {}) },
     informeMetricas: { activo: false, ultimoInformeEn: null, ...(cfg.informeMetricas || {}) },
-    alertasRepos: { activo: false, repos: ['DCastellanos4/F.R.I.D.A.Y-bot'], referencia: null, ...(cfg.alertasRepos || {}) }
+    alertasRepos: { activo: false, repos: ['DCastellanos4/ferralith'], referencia: null, ...(cfg.alertasRepos || {}) }
   };
 }
 
